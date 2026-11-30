@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-11-28T16:24+00:00",
+ "actualizado": "2026-11-30T19:41+00:00",
  "fuente": "BOE, sección II.B (datos abiertos)",
  "mias": [
   {
@@ -58,14 +58,14 @@
     {
      "nombre": "Portal de empleo de Aena",
      "url": "https://empleo.aena.es/",
-     "revisada": "2026-11-28",
+     "revisada": "2026-11-30",
      "hash": "1a82e3440c2325c2",
      "pdfs": []
     },
     {
      "nombre": "Programa IC10 (PDF)",
      "url": "https://empleo.aena.es/ocupaciones/Lists/Ocupaciones/Attachments/40/3.Programa_IC10.pdf",
-     "revisada": "2026-11-28",
+     "revisada": "2026-11-30",
      "hash": "8b0d482f844d991d",
      "pdfs": []
     }
@@ -169,6 +169,12 @@
      "fecha": "2026-11-19",
      "texto": "Tablón de la sede electrónica de Alcalá (publicado el 18-11): lista definitiva de admitidos y excluidos de las cinco plazas de Bombero, turno libre, con la fecha del primer ejercicio (expediente 4120/2026)",
      "url": "https://ciudadalcala.sedelectronica.es/preview-document/45dcb0cd-f577-4d1e-8855-d2931caddcf1"
+    },
+    {
+     "fecha": "2026-11-30",
+     "auto": true,
+     "url": "https://ciudadalcala.sedelectronica.es/preview-document/45a9f10c-3f75-4b3c-b39b-1948b5b6ba49",
+     "texto": "Tablón de la sede electrónica de Alcalá: ANUNCIO INSTRUCCIONES PARA LA REALIZACIÓN DEL EXAMEN BOMBEROS TURNO LIBRE"
     }
    ],
    "bop_sevilla": {
@@ -498,7 +504,7 @@
    "fase": "plazo"
   }
  ],
- "boja_ultimo": 230,
+ "boja_ultimo": 231,
  "sevilla": [
   {
    "fecha": "2026-11-26",
@@ -569,7 +575,8 @@
   "2026-11-24",
   "2026-11-25",
   "2026-11-26",
-  "2026-11-27"
+  "2026-11-27",
+  "2026-11-30"
  ],
  "fallos": []
 }
