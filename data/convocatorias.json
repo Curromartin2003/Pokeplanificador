@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-02T03:28+00:00",
+ "actualizado": "2026-12-03T08:11+00:00",
  "fuente": "BOE, sección II.B (datos abiertos)",
  "mias": [
   {
@@ -58,14 +58,14 @@
     {
      "nombre": "Portal de empleo de Aena",
      "url": "https://empleo.aena.es/",
-     "revisada": "2026-12-02",
+     "revisada": "2026-12-03",
      "hash": "1a82e3440c2325c2",
      "pdfs": []
     },
     {
      "nombre": "Programa IC10 (PDF)",
      "url": "https://empleo.aena.es/ocupaciones/Lists/Ocupaciones/Attachments/40/3.Programa_IC10.pdf",
-     "revisada": "2026-12-02",
+     "revisada": "2026-12-03",
      "hash": "8b0d482f844d991d",
      "pdfs": []
     }
@@ -194,6 +194,23 @@
   }
  ],
  "espana": [
+  {
+   "id": "BOJA-2026-234-84",
+   "fecha": "2026-12-03",
+   "titulo": "Anuncio de 23 de octubre de 2026, del Ayuntamiento de Motril, relativo a la publicación de bases que regirán la convocatoria para seleccionar seis plazas de Bombero/a correspondientes a las Ofertas de Empleo Público ejercicios 2024, 2025 y 2026, como funcionarios de carrera mediante el sistema de oposición libre, nuevo ingreso. (PP. 2059/2026).",
+   "organismo": "Ayuntamiento de Motril",
+   "provincia": "Andalucía",
+   "plazas": 6,
+   "sistema": "Oposición libre",
+   "detalle": "Anuncio de 23 de octubre de 2026, del Ayuntamiento de Motril, relativo a la publicación de bases que regirán la convocatoria para seleccionar seis plazas de Bombero/a correspondientes a las Ofertas de Empleo Público ejercicios 2024, 2025 y 2026, como funcionarios de carrera mediante el sistema de oposición libre, nuevo ingreso. (PP. 2059/2026).",
+   "bases": "BOJA n.º 234",
+   "plazo": null,
+   "fin": null,
+   "fase": "bases",
+   "fuente": "BOJA",
+   "url": "https://www.juntadeandalucia.es/boja/2026/234/84.html",
+   "pdf": "https://www.juntadeandalucia.es/boja/2026/234/BOJA26-234-00001-14157-01_00345387.pdf"
+  },
   {
    "id": "BOE-A-2026-24746",
    "fecha": "2026-11-25",
@@ -504,7 +521,7 @@
    "fase": "plazo"
   }
  ],
- "boja_ultimo": 233,
+ "boja_ultimo": 234,
  "sevilla": [
   {
    "fecha": "2026-11-26",
@@ -578,7 +595,8 @@
   "2026-11-27",
   "2026-11-30",
   "2026-12-01",
-  "2026-12-02"
+  "2026-12-02",
+  "2026-12-03"
  ],
  "fallos": []
 }
