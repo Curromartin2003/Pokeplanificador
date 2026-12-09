@@ -5,8 +5,14 @@ name: Convocatorias
 
 on:
   schedule:
-    - cron: "41 6 * * *"   # 06:41 UTC: después de publicarse el BOE del día
-    - cron: "37 15 * * *"  # 15:37 UTC: por la tarde (tablones de las sedes y lo que se publique durante el día)
+    # GitHub retrasa (a veces horas) o se salta las ejecuciones programadas cuando va cargado: por eso hay varias, para que
+    # siempre haya al menos una revisión temprana por la mañana y otra por la tarde. Si no hay cambios no se publica nada.
+    - cron: "7 5 * * *"    # 06:07 en España (invierno)
+    - cron: "41 6 * * *"   # 07:41: después de publicarse el BOE del día
+    - cron: "19 8 * * *"   # 09:19
+    - cron: "23 11 * * *"  # 12:23 (BOP y tablones de la mañana)
+    - cron: "37 15 * * *"  # 16:37
+    - cron: "29 19 * * *"  # 20:29
   workflow_dispatch:
 
 permissions:
@@ -30,8 +36,7 @@ jobs:
       - name: Guardar si hay cambios
         run: |
           # La hora de actualización cambia siempre: solo se sube si cambia algo más (para no publicar sin motivo).
-          if git diff --quiet -I '"actualizado"' -I '"revisada"' -- data/convocatorias.json data/mis_convocatorias.json \
-             && [ "$(date -u +%u)" != "1" ]; then
+          if git diff --quiet -I '"actualizado"' -I '"revisada"' -- data/convocatorias.json data/mis_convocatorias.json; then
             echo "Sin novedades"; exit 0
           fi
           git config user.name "convocatorias-bot"

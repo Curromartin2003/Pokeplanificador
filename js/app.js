@@ -238,7 +238,7 @@ function avisoConv() {
   if (!conv) return "";
   const v = st.convVisto || E.sumaDias(HOY(), -7);
   const nov = [...conv.mias.flatMap(c => (c.novedades || []).filter(n => n.fecha > v).map(n => ({...n, conv: c.nombre.split(" · ")[0]}))),
-    ...(conv.sevilla || []).filter(x => x.fecha > v).map(x => ({fecha: x.fecha, url: x.url, texto: x.titulo, conv: `BOP de Sevilla · ${x.org || "Sevilla"} · ${x.tipo}`})),
+    ...(conv.sevilla || []).filter(x => x.fecha > v).map(x => ({fecha: x.fecha, url: x.url, texto: x.titulo, conv: x.tipo === "Ayuntamiento" ? "Ayuntamiento de Sevilla · Recursos Humanos" : `BOP de Sevilla · ${x.org || "Sevilla"} · ${x.tipo}`})),
     // Todas las de bombero/a de turno libre de España que han salido desde la última vez.
     ...conv.espana.filter(c => ((c.fin && c.fin >= HOY()) || c.fase === "bases") && (c.fecha || "") > v).map(c => ({fecha: c.fecha, url: c.url,
       texto: `${c.plazas ? c.plazas + " plaza" + (c.plazas > 1 ? "s" : "") + " · " : ""}${c.organismo || c.titulo}${c.fin ? ` · plazo hasta ${E.fechaLarga(c.fin, false)}` : " · bases publicadas"}`,
@@ -567,7 +567,7 @@ function vConvocatorias(hoy) {
   return `<h1>Convocatorias</h1><p class="sub">Se revisan dos veces al día, por la mañana y por la tarde: BOE, BOJA, BOP de Sevilla, boletines autonómicos y provinciales de toda España, tablones de las sedes y páginas oficiales. Última revisión con cambios: ${E.fechaLarga(conv.actualizado.slice(0, 10), false)}.</p>
     ${(conv.fallos || []).length ? `<div class="aviso">⚠️ En la última revisión no se pudo leer: ${esc(conv.fallos.join(", "))}. Se vuelve a intentar en la siguiente y no se pierde nada de esos días.</div>` : ""}
     <section class="bloque"><div class="bcab"><h2>Mis convocatorias</h2></div>${mias}</section>
-    <section class="bloque"><div class="bcab"><h2>Radar BOP de Sevilla</h2><span>toda la provincia</span></div>
+    <section class="bloque"><div class="bcab"><h2>Radar de Sevilla (BOP y Ayuntamiento)</h2><span>toda la provincia</span></div>
       <p class="nota">Todo lo de bomberos por turno libre que sale en el Boletín de la Provincia de Sevilla (bases, listas, tribunales, exámenes), revisado cada mañana. Lo nuevo sale también en Hoy.</p>
       ${(conv.sevilla || []).length ? `<ul class="novedades radar">${conv.sevilla.slice(0, 25).map(x => `<li class="${x.fecha > visto ? "nueva" : ""}"><small>${E.fechaLarga(x.fecha, false)} · ${esc(x.org || "Sevilla")} · <b>${esc(x.tipo)}</b></small><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.titulo)}</a></li>`).join("")}</ul>`
         : `<div class="vacio"><p>Nada de bomberos en el BOP de Sevilla por ahora.</p></div>`}

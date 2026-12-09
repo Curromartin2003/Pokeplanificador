@@ -47,7 +47,9 @@ Pokecallejero (repo `Pokecallejero-oficial`), con el mismo proyecto de Firebase 
   (fichas escritas a mano + novedades automáticas con enlace directo: anuncios del BOE que las nombran, PDF nuevos en las
   páginas vigiladas (`vigilar[].pdfs`), anuncios del BOP de Sevilla (`bop_sevilla`) y cambios de texto en las páginas).
   Las novedades sin ver salen también en Hoy.
-  Revisión dos veces al día (06:41 y 15:37 UTC). `get` reintenta y usa `scripts/certs/intermedios.pem` (intermedios que
+  Revisión: seis ejecuciones programadas al día (GitHub retrasa horas o se salta algunas; así siempre hay una temprana).
+  Solo se publica si hay cambios. `SIN_BOP_SEVILLA` (festivos) evita falsos «no se pudo leer». Ayuntamiento de Sevilla:
+  `SEVILLA_RRHH` (web de Recursos Humanos, acceso libre): cada PDF nuevo de bomberos entra en el radar (`sevilla_rrhh`). `get` reintenta y usa `scripts/certs/intermedios.pem` (intermedios que
   algunas webs no envían, p. ej. alcaladeguadaira.es). Tablón de sedes Gestiona (`tablon: [{nombre, url, claves, expedientes}]`,
   `tablon_gestiona`): Alcalá publica ahí listas y fechas (la lista definitiva del 18-11-2026 salió solo ahí). BOP de Sevilla
   (lunes a viernes): se repasan los días de las 2 últimas semanas que no se pudieron leer (`bop_ok`). Lo que falla va a

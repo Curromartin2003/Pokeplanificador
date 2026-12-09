@@ -36,6 +36,13 @@ NUM = {"una": 1, "un": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 
        "treinta": 30, "cuarenta": 40, "cincuenta": 50, "sesenta": 60, "setenta": 70, "ochenta": 80, "noventa": 90, "cien": 100}
 # Festivos nacionales (para contar días hábiles; los autonómicos y locales no se tienen en cuenta: la fecha es aproximada).
 FESTIVOS = {"01-01", "01-06", "05-01", "08-15", "10-12", "11-01", "12-06", "12-08", "12-25"}
+# Días sin BOP de Sevilla (festivos nacionales, de Andalucía y de Sevilla). Su web corta la conexión esos días en vez de
+# decir que no hay boletín, así que sin esta lista salían como «no se pudo leer».
+SIN_BOP_SEVILLA = {"2026-01-01", "2026-01-06", "2026-02-28", "2026-04-02", "2026-04-03", "2026-05-01", "2026-06-04",
+                   "2026-08-15", "2026-10-12", "2026-11-02", "2026-12-07", "2026-12-08", "2026-12-25",
+                   "2027-01-01", "2027-01-06", "2027-03-01", "2027-03-25", "2027-03-26", "2027-05-01", "2027-05-27",
+                   "2027-08-16", "2027-10-12", "2027-11-01", "2027-12-06", "2027-12-08", "2027-12-25"}
+hay_bop = lambda f: f.weekday() < 5 and f.isoformat() not in SIN_BOP_SEVILLA
 BOMBERO = re.compile(r"bomber[oa]s?(?:/a)?\b|conductor[a]?[-/ ]bomber|bombero[a]?[-/ ]conductor", re.I)
 NO_VALE = re.compile(r"promoci[oó]n interna|movilidad|cabo|sargento|suboficial|oficial|inspector|jef[ea]|intendente|mando|"
                      r"m[eé]dic|enfermer|psic[oó]log|ingenier|arquitect|t[eé]cnic", re.I)
@@ -281,7 +288,7 @@ def bop_sevilla_dia(f):
             s2 = slug.replace("-", " ")
             mejor, seg = s2[:1].upper() + s2[1:], textos(ini, m.start())
         # Organismo: el último texto corto que aparece antes del enlace (encabezado del bloque).
-        antes = [x for x in textos(ini, m.start()) if x != mejor and len(x) < 90]
+        antes = [x for x in textos(ini, m.start()) if x != mejor and len(x) < 90 and not re.match(r"(resultados|p[aá]gina|mostrando|anterior|siguiente)\b", x, re.I)]
         out.append({"url": url, "titulo": mejor, "org": antes[-1] if antes else ""})
     _BOPSE[f] = out
     return out
@@ -307,6 +314,8 @@ def tablon_gestiona(url):
 # Recopilatorio nacional de convocatorias de bombero (todas las provincias y boletines autonómicos: DOGC, BOCM, BOTHA,
 # BOP...). Sirve para lo que no pasa por el BOE; cada ficha enlaza siempre al boletín oficial de origen.
 CANAL = "https://www.canaloposiciones.com/ultimas_oposiciones_bombero-pro56ap1.htm"
+SEVILLA_RRHH = ("https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/"
+                "ayuntamiento-de-sevilla/funcionario/acceso-libre")
 CANAL_NO = re.compile(r"promoci[oó]n interna|movilidad|cabo|sargento|suboficial|oficial|inspector|jef[ea]|intendente|mando|"
                       r"conductor[a]? mec[aá]nic|operador|m[eé]dic|enfermer|forestal|bolsa", re.I)
 
@@ -439,7 +448,7 @@ def main():
     # que aún no se haya podido leer bien. Así un corte de su web no hace perder ningún anuncio.
     bop_ok = set(datos.get("bop_ok", []))
     dias_bop = sorted({*fechas, *[hoy - timedelta(days=i) for i in range(15)
-                                  if (hoy - timedelta(days=i)).weekday() < 5 and (hoy - timedelta(days=i)).isoformat() not in bop_ok]})
+                                  if hay_bop(hoy - timedelta(days=i)) and (hoy - timedelta(days=i)).isoformat() not in bop_ok]})
     with ThreadPoolExecutor(6) as ex:
         sumarios = list(ex.map(items_2b, fechas))
     with ThreadPoolExecutor(6) as ex:  # el BOP de Sevilla de esos días, en paralelo (con reintentos)
@@ -562,6 +571,29 @@ def main():
             v["hash"] = h
             v["revisada"] = hoy.isoformat()
 
+    # Ayuntamiento de Sevilla: cada documento nuevo de un proceso de bombero/a de acceso libre en la web de Recursos
+    # Humanos de sevilla.org (bases, listas, fechas, notas...) entra en el radar con su enlace. La primera vez solo se apuntan.
+    rrhh_antes = datos.get("sevilla_rrhh")
+    rrhh, nuevos_rrhh = set(rrhh_antes or []), []
+    try:
+        pag = get(SEVILLA_RRHH, timeout=40)
+        for href, texto in re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', pag, re.S):
+            url = urljoin(SEVILLA_RRHH, html.unescape(href)).split("/@@download")[0]
+            if "acceso-libre/" not in url or not re.search(r"bomber", url, re.I) or re.search(r"promocion-interna|movilidad", url, re.I):
+                continue
+            t = html.unescape(re.sub(r"<[^>]+>|\s+", " ", texto)).strip()
+            if url in rrhh:
+                continue
+            rrhh.add(url)
+            if rrhh_antes is not None:
+                carpeta = url.split("acceso-libre/")[1].split("/")[0].replace("-", " ")
+                nuevos_rrhh.append({"fecha": hoy.isoformat(), "org": "Ayuntamiento de Sevilla", "titulo": f"{carpeta.capitalize()}: {re.sub(r'[.]pdf$', '', t, flags=re.I)}",
+                                    "tipo": "Ayuntamiento", "url": url})
+                print("  + sevilla.org", carpeta, "|", t[:80])
+    except Exception as e:
+        print("sevilla.org: error", e)
+        FALLOS.append("Recursos Humanos del Ayuntamiento de Sevilla")
+
     # Radar del BOP de Sevilla (toda la provincia). La primera vez mira los últimos 60 días.
     sevilla = datos.get("sevilla", [])
     # Mientras no se haya podido leer nunca, se intentan los últimos 60 días.
@@ -573,7 +605,7 @@ def main():
         dias_se = [hoy - timedelta(days=i) for i in range(int(sys.argv[sys.argv.index("--sevilla-dias") + 1]))]
     with ThreadPoolExecutor(6) as ex:
         list(ex.map(bop_sevilla_dia, dias_se))
-    nuevos_se = radar_sevilla(dias_se, sevilla)
+    nuevos_se = radar_sevilla(dias_se, sevilla) + nuevos_rrhh
     for x in nuevos_se:
         print("  + BOP Sevilla", x["fecha"], x["org"], "|", x["titulo"][:90])
     leidos_se = sum(1 for f in dias_se if _BOPSE.get(f))
@@ -581,7 +613,7 @@ def main():
     for f, v in _BOPSE.items():
         if v is not None:
             bop_ok.add(f.isoformat())
-    sin_leer = [f for f in dias_bop if f.weekday() < 5 and _BOPSE.get(f, "x") is None]
+    sin_leer = [f for f in dias_bop if hay_bop(f) and _BOPSE.get(f, "x") is None]
     for f in sin_leer:
         FALLOS.append(f"BOP de Sevilla del {f:%d/%m}")
     bop_ok = sorted(x for x in bop_ok if x >= (hoy - timedelta(days=30)).isoformat())
@@ -627,7 +659,7 @@ def main():
         "fuente": "BOE, sección II.B (datos abiertos)",
         "mias": mias, "espana": lista, "boja_ultimo": boja_ultimo, "sevilla": sevilla,
         "sevilla_ok": bool(datos.get("sevilla_ok") or leidos_se), "sevilla_v": 3 if leidos_se else datos.get("sevilla_v", 0),
-        "bop_ok": bop_ok, "fallos": sorted(set(FALLOS)),
+        "bop_ok": bop_ok, "fallos": sorted(set(FALLOS)), "sevilla_rrhh": sorted(rrhh),
     }, ensure_ascii=False, indent=1) + "\n")
     REVISADOS.write_text(json.dumps(revisados, separators=(",", ":")) + "\n")
 
