@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-09T01:26+00:00",
+ "actualizado": "2026-12-09T08:56+00:00",
  "fuente": "BOE, sección II.B (datos abiertos)",
  "mias": [
   {
@@ -194,6 +194,22 @@
   }
  ],
  "espana": [
+  {
+   "id": "BOE-A-2026-25858",
+   "fecha": "2026-12-09",
+   "titulo": "Resolución de 2 de diciembre de 2026, del Ayuntamiento de Cuenca, referente a la convocatoria para proveer una plaza.",
+   "organismo": "Ayuntamiento de Cuenca",
+   "provincia": "Cuenca",
+   "plazas": 1,
+   "sistema": "Concurso-oposición",
+   "detalle": "Una plaza de Personal Bombero-conductor, perteneciente a la escala de Administración Especial, subescala Servicios especiales y clase Servicio de extinción de incendios, por el sistema de concurso-oposición, en turno libre.",
+   "bases": null,
+   "plazo": "20 días hábiles desde el día siguiente a la publicación en el BOE",
+   "fin": "2027-01-11",
+   "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25858",
+   "fuente": "BOE",
+   "fase": "plazo"
+  },
   {
    "id": "BOJA-2026-234-84",
    "fecha": "2026-12-03",
@@ -598,8 +614,36 @@
   "2026-12-04",
   "2026-12-09"
  ],
- "fallos": [
-  "BOP de Sevilla del 07/12",
-  "BOP de Sevilla del 08/12"
+ "fallos": [],
+ "sevilla_rrhh": [
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/01-bases-bop.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/02-bases-boja.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/03-anuncio-bop-acumulacion-plazas.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/04-anuncio-boja-acumulacion-de-plazas.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/05-bases-boe-inicia-plazo-de-solicitudes.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/06-publicacion-bop-lista-provisional-personas-admitidas-y-excluidas.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/07-nota-aclaratoria-subsanacion-lista-provisional-report.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/08-publicacion-bop-lista-definitiva-personas-admitidas-y-excluidas.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/09-publicacion-bop-modificacion-tribunal.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/10-publicacion-bop-fecha-primer-ejercicio.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/11-publicacion-bop-modificacion-fecha-primer-ejercicio.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/12-publicacion-bop-rectificacion-lista-definitiva.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/13-instrucciones-primer-ejercicio.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/14-primer-ejercicio.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/15-plantilla-provisional-primer-ejercicio.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/16-plantilla-definitiva-primer-ejercicio.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/17-anuncio-calificaciones-primer-ejercicio.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/18-anuncio-fecha-segundo-ejercicio.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/19-instrucciones-segundo-ejercicio.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/20-anuncio-revision-calificaciones-primer-ejercicio.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/21-segundo-ejercicio.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/22-anuncio-plantilla-provisional-segundo-ejercicio.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/23-anuncio-plantilla-definitiva-segundo-ejercicio.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/24-anuncio-calificaciones-segundo-ejercicio.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/25-anuncio-tercer-ejercicio-prueba-psicotecnica.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/26-anuncio-entrevistas-tercer-ejercicio-prueba-psicotecnica.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/27-anuncio-correccion-errores-tercer-ejercicio-prueba-psiotecnica.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/28-anuncio-resultado-tercer-ejercicio.pdf",
+  "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/29-nuevo-anuncio-resultado-tercer-ejercicio.pdf"
  ]
 }
