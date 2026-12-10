@@ -234,13 +234,22 @@ function avisoPremio(hoy) {
 }
 
 // Novedades de tus convocatorias sin ver, con el enlace directo a cada documento.
+// Novedades vistas: cada novedad se marca como vista por sí misma (antes se comparaba solo el día, y lo que la revisión
+// encontraba después de entrar en Plazas ese mismo día se quedaba como «visto» sin haberlo visto).
+const claveNov = x => { let h = 2166136261; for (const ch of String(x.id || x.url || x.texto || "")) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return "n" + (h >>> 0).toString(36); };
+const baseNov = () => st.convVisto || E.sumaDias(HOY(), -7);
+const esNueva = (x, leidas = st.convLeidas) => !(leidas || {})[claveNov(x)] && (x.fecha || "") >= baseNov();
+const espanaAviso = c => (c.fin && c.fin >= HOY()) || c.fase === "bases";
+function todasNovedades() {
+  if (!conv) return [];
+  return [...conv.mias.flatMap(c => c.novedades || []), ...(conv.sevilla || []), ...conv.espana.filter(espanaAviso)];
+}
 function avisoConv() {
   if (!conv) return "";
-  const v = st.convVisto || E.sumaDias(HOY(), -7);
-  const nov = [...conv.mias.flatMap(c => (c.novedades || []).filter(n => n.fecha > v).map(n => ({...n, conv: c.nombre.split(" · ")[0]}))),
-    ...(conv.sevilla || []).filter(x => x.fecha > v).map(x => ({fecha: x.fecha, url: x.url, texto: x.titulo, conv: x.tipo === "Ayuntamiento" ? "Ayuntamiento de Sevilla · Recursos Humanos" : `BOP de Sevilla · ${x.org || "Sevilla"} · ${x.tipo}`})),
+  const nov = [...conv.mias.flatMap(c => (c.novedades || []).filter(n => esNueva(n)).map(n => ({...n, conv: c.nombre.split(" · ")[0]}))),
+    ...(conv.sevilla || []).filter(x => esNueva(x)).map(x => ({fecha: x.fecha, url: x.url, texto: x.titulo, conv: x.tipo === "Ayuntamiento" ? "Ayuntamiento de Sevilla · Recursos Humanos" : `BOP de Sevilla · ${x.org || "Sevilla"} · ${x.tipo}`})),
     // Todas las de bombero/a de turno libre de España que han salido desde la última vez.
-    ...conv.espana.filter(c => ((c.fin && c.fin >= HOY()) || c.fase === "bases") && (c.fecha || "") > v).map(c => ({fecha: c.fecha, url: c.url,
+    ...conv.espana.filter(c => espanaAviso(c) && esNueva(c)).map(c => ({fecha: c.fecha, url: c.url,
       texto: `${c.plazas ? c.plazas + " plaza" + (c.plazas > 1 ? "s" : "") + " · " : ""}${c.organismo || c.titulo}${c.fin ? ` · plazo hasta ${E.fechaLarga(c.fin, false)}` : " · bases publicadas"}`,
       conv: `Nueva convocatoria · ${c.provincia || "España"}`}))]
     .sort((a, b) => b.fecha.localeCompare(a.fecha));
@@ -517,10 +526,7 @@ async function cargarConv() {
 const ANDALUCIA = /almer[ií]a|c[aá]diz|c[oó]rdoba|granada|huelva|ja[eé]n|m[aá]laga|sevilla/i;
 function novedadesSinVer() {
   if (!conv) return 0;
-  const v = st.convVisto || E.sumaDias(HOY(), -7);
-  return conv.mias.reduce((a, c) => a + (c.novedades || []).filter(n => n.fecha > v).length, 0)
-    + (conv.sevilla || []).filter(x => x.fecha > v).length
-    + conv.espana.filter(c => ((c.fin && c.fin >= HOY()) || c.fase === "bases") && (c.fecha || "") > v).length;
+  return todasNovedades().filter(x => esNueva(x)).length;
 }
 function badgeConv() {
   const b = $("#badgeConv"); if (!b) return;
@@ -529,7 +535,14 @@ function badgeConv() {
 }
 function vConvocatorias(hoy) {
   if (!conv) { cargarConv(); return `<h1>Convocatorias</h1><div class="vacio"><p>Cargando…</p></div>`; }
-  const visto = ui.convVistoAntes ?? (st.convVisto || E.sumaDias(hoy, -7));
+  // Lo nuevo se resalta en esta visita (con lo visto antes de entrar) y queda marcado como visto para la próxima.
+  const leidasAntes = ui.convLeidasAntes || st.convLeidas || {};
+  const nueva = x => esNueva(x, leidasAntes);
+  if (ui.marcarLeidas) {
+    ui.marcarLeidas = false;
+    const nuevas = todasNovedades().filter(x => esNueva(x));
+    if (nuevas.length || st.convVisto !== hoy) setTimeout(() => guardar({convVisto: hoy, ...(nuevas.length ? {convLeidas: Object.fromEntries(nuevas.map(x => [claveNov(x), hoy]))} : {})}), 0);
+  }
   const fecha = f => f ? E.fechaLarga(f, false) + (f.slice(0, 4) !== String(new Date().getFullYear()) ? "" : "") : "pendiente";
   const mias = conv.mias.map(c => {
     const nov = [...(c.novedades || [])].sort((a, b) => b.fecha.localeCompare(a.fecha));
@@ -537,7 +550,7 @@ function vConvocatorias(hoy) {
     return `<div class="conv"><span class="estado">${esc(c.estado)}</span><h3>${esc(c.nombre)}</h3>
       <p class="meta">${esc(c.lugar)} · ${esc(c.plazas)} · ${esc(c.sistema)}</p>
       <ul class="fases">${fases}</ul>
-      ${nov.length ? `<b class="small">Novedades</b><ul class="novedades">${nov.map(n => `<li class="${n.fecha > visto ? "nueva" : ""}"><small>${E.fechaLarga(n.fecha, false)}</small> ${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.texto)}</a>` : esc(n.texto)}</li>`).join("")}</ul>` : ""}
+      ${nov.length ? `<b class="small">Novedades</b><ul class="novedades">${nov.map(n => `<li class="${nueva(n) ? "nueva" : ""}"><small>${E.fechaLarga(n.fecha, false)}</small> ${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.texto)}</a>` : esc(n.texto)}</li>`).join("")}</ul>` : ""}
       <details><summary>Más información</summary><p class="nota">${esc(c.resumen)}</p><p class="nota">${esc(c.aviso || "")}</p></details>
       <div class="enlaces">${c.enlaces.map(e => `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.texto)}</a>`).join("")}</div></div>`;
   }).join("");
@@ -559,7 +572,7 @@ function vConvocatorias(hoy) {
       : c.bases ? "Bases publicadas: el plazo se abre cuando salga en el BOE" : `Plazo cerrado${c.fin ? " el " + E.fechaLarga(c.fin, false) : ""}`;
     return `<div class="conv"><span class="estado ${c.abierta ? "abierta" : c.bases ? "" : "cerrada"}">${estado}</span>
       <h3>${esc(c.organismo)}${c.provincia && !c.organismo.includes(c.provincia) ? ` (${esc(c.provincia)})` : ""}</h3>
-      <p class="meta">${c.plazas ? `${c.plazas} ${c.plazas === 1 ? "plaza" : "plazas"} · ` : ""}${esc(c.sistema)} · ${c.fuente === "BOJA" ? "BOJA" : "BOE"} del ${E.fechaLarga(c.fecha, false)}${c.fecha > visto ? " · <b>nueva</b>" : ""}</p>
+      <p class="meta">${c.plazas ? `${c.plazas} ${c.plazas === 1 ? "plaza" : "plazas"} · ` : ""}${esc(c.sistema)} · ${c.fuente === "BOJA" ? "BOJA" : "BOE"} del ${E.fechaLarga(c.fecha, false)}${nueva(c) ? " · <b>nueva</b>" : ""}</p>
       <details><summary>Detalles</summary><p class="nota">${esc(c.detalle)}</p>${c.bases ? `<p class="nota"><b>Bases:</b> ${esc(c.bases)}</p>` : ""}${c.plazo ? `<p class="nota"><b>Plazo:</b> ${esc(c.plazo)} (fecha de fin aproximada: no cuenta festivos autonómicos ni locales).</p>` : ""}</details>
       <div class="enlaces"><a href="${esc(c.url)}" target="_blank" rel="noopener">Anuncio en el ${c.fuente === "BOJA" ? "BOJA" : "BOE"}</a>${c.pdf ? `<a href="${esc(c.pdf)}" target="_blank" rel="noopener">PDF</a>` : ""}</div></div>`;
   }).join("") || `<div class="vacio"><p>No hay convocatorias con este filtro.</p></div>`;
@@ -569,7 +582,7 @@ function vConvocatorias(hoy) {
     <section class="bloque"><div class="bcab"><h2>Mis convocatorias</h2></div>${mias}</section>
     <section class="bloque"><div class="bcab"><h2>Radar de Sevilla (BOP y Ayuntamiento)</h2><span>toda la provincia</span></div>
       <p class="nota">Todo lo de bomberos por turno libre que sale en el Boletín de la Provincia de Sevilla (bases, listas, tribunales, exámenes), revisado cada mañana. Lo nuevo sale también en Hoy.</p>
-      ${(conv.sevilla || []).length ? `<ul class="novedades radar">${conv.sevilla.slice(0, 25).map(x => `<li class="${x.fecha > visto ? "nueva" : ""}"><small>${E.fechaLarga(x.fecha, false)} · ${esc(x.org || "Sevilla")} · <b>${esc(x.tipo)}</b></small><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.titulo)}</a></li>`).join("")}</ul>`
+      ${(conv.sevilla || []).length ? `<ul class="novedades radar">${conv.sevilla.slice(0, 25).map(x => `<li class="${nueva(x) ? "nueva" : ""}"><small>${E.fechaLarga(x.fecha, false)} · ${esc(x.org || "Sevilla")} · <b>${esc(x.tipo)}</b></small><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.titulo)}</a></li>`).join("")}</ul>`
         : `<div class="vacio"><p>Nada de bomberos en el BOP de Sevilla por ahora.</p></div>`}
       ${conv.sevilla_ok === false ? `<p class="nota">La primera revisión completa del BOP de Sevilla se hace en la próxima actualización de la mañana.</p>` : ""}
     </section>
@@ -1206,8 +1219,8 @@ function enlazar() {
 function ir(v) {
   if (v === "convocatorias") {
     // Lo nuevo se resalta en esta visita; la próxima vez ya cuenta como visto.
-    ui.convVistoAntes = st.convVisto || E.sumaDias(HOY(), -7);
-    if (st.convVisto !== HOY()) guardar({convVisto: HOY()});
+    ui.convLeidasAntes = {...(st.convLeidas || {})};
+    ui.marcarLeidas = true;
     conv = null;
   }
   ui.vista = v; if (v !== "semana") ui.semana = null; pintar(); window.scrollTo(0, 0);

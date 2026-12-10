@@ -5,14 +5,9 @@ name: Convocatorias
 
 on:
   schedule:
-    # GitHub retrasa (a veces horas) o se salta las ejecuciones programadas cuando va cargado: por eso hay varias, para que
-    # siempre haya al menos una revisión temprana por la mañana y otra por la tarde. Si no hay cambios no se publica nada.
-    - cron: "7 5 * * *"    # 06:07 en España (invierno)
-    - cron: "41 6 * * *"   # 07:41: después de publicarse el BOE del día
-    - cron: "19 8 * * *"   # 09:19
-    - cron: "23 11 * * *"  # 12:23 (BOP y tablones de la mañana)
-    - cron: "37 15 * * *"  # 16:37
-    - cron: "29 19 * * *"  # 20:29
+    # GitHub retrasa (a veces horas) o se salta muchas ejecuciones programadas cuando va cargado: por eso se programa cada
+    # hora (en un minuto poco usado). Si no hay cambios no se publica nada.
+    - cron: "13 * * * *"
   workflow_dispatch:
 
 permissions:

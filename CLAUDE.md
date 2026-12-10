@@ -46,8 +46,9 @@ Pokecallejero (repo `Pokecallejero-oficial`), con el mismo proyecto de Firebase 
   sin promoción interna ni movilidad, con fin de plazo calculado; Mis convocatorias = `data/mis_convocatorias.json` (Aena IC10 y Alcalá de Guadaíra; Cazorla-Segura y CPEI Badajoz quitadas a petición del usuario: Badajoz sigue saliendo en España cuando se abra el plazo)
   (fichas escritas a mano + novedades automáticas con enlace directo: anuncios del BOE que las nombran, PDF nuevos en las
   páginas vigiladas (`vigilar[].pdfs`), anuncios del BOP de Sevilla (`bop_sevilla`) y cambios de texto en las páginas).
-  Las novedades sin ver salen también en Hoy.
-  Revisión: seis ejecuciones programadas al día (GitHub retrasa horas o se salta algunas; así siempre hay una temprana).
+  Las novedades sin ver salen también en Hoy. «Visto» va por novedad (`convLeidas: {claveNov: fecha}`), no por día: antes lo que
+  la revisión encontraba después de entrar en Plazas ese mismo día quedaba como visto (pasó con la plantilla de Alcalá).
+  Revisión: programada cada hora (GitHub retrasa horas o se salta muchas ejecuciones programadas).
   Solo se publica si hay cambios. `SIN_BOP_SEVILLA` (festivos) evita falsos «no se pudo leer». Ayuntamiento de Sevilla:
   `SEVILLA_RRHH` (web de Recursos Humanos, acceso libre): cada PDF nuevo de bomberos entra en el radar (`sevilla_rrhh`). `get` reintenta y usa `scripts/certs/intermedios.pem` (intermedios que
   algunas webs no envían, p. ej. alcaladeguadaira.es). Tablón de sedes Gestiona (`tablon: [{nombre, url, claves, expedientes}]`,
