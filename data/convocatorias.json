@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-10T01:38+00:00",
+ "actualizado": "2026-12-11T07:08+00:00",
  "fuente": "BOE, sección II.B (datos abiertos)",
  "mias": [
   {
@@ -58,14 +58,14 @@
     {
      "nombre": "Portal de empleo de Aena",
      "url": "https://empleo.aena.es/",
-     "revisada": "2026-12-10",
+     "revisada": "2026-12-11",
      "hash": "1a82e3440c2325c2",
      "pdfs": []
     },
     {
      "nombre": "Programa IC10 (PDF)",
      "url": "https://empleo.aena.es/ocupaciones/Lists/Ocupaciones/Attachments/40/3.Programa_IC10.pdf",
-     "revisada": "2026-12-10",
+     "revisada": "2026-12-11",
      "hash": "8b0d482f844d991d",
      "pdfs": []
     }
@@ -232,6 +232,38 @@
    "fuente": "BOJA",
    "url": "https://www.juntadeandalucia.es/boja/2026/234/84.html",
    "pdf": "https://www.juntadeandalucia.es/boja/2026/234/BOJA26-234-00001-14157-01_00345387.pdf"
+  },
+  {
+   "id": "CANAL-354594",
+   "fecha": "2026-12-02",
+   "titulo": "Concurso: 47 plazas de Bombero Consorcio Provincial de Bomberos",
+   "organismo": "Consorcio Provincial de Bomberos",
+   "provincia": "Andalucía",
+   "plazas": 47,
+   "sistema": "Concurso",
+   "detalle": "Concurso: 47 plazas de Bombero Consorcio Provincial de Bomberos",
+   "bases": "DOGV Núm.10506 02/12/2026-37518",
+   "plazo": "10 días hábiles a contar del siguiente al de la publicación del anuncio extracto de la convocatoria en el BOE",
+   "fin": null,
+   "url": "https://dogv.gva.es/datos/2026/12/02/pdf/2026_37518_es.pdf",
+   "fuente": "DOGV Núm.10506 02/12/2026-37518",
+   "fase": "bases"
+  },
+  {
+   "id": "CANAL-354595",
+   "fecha": "2026-12-02",
+   "titulo": "Concurso - Oposición: 93 plazas de Bombero Consorcio Provincial de Bomberos",
+   "organismo": "Consorcio Provincial de Bomberos",
+   "provincia": "Andalucía",
+   "plazas": 93,
+   "sistema": "Concurso - Oposición",
+   "detalle": "Concurso - Oposición: 93 plazas de Bombero Consorcio Provincial de Bomberos",
+   "bases": "DOGV Núm.10506 02/12/2026-37518",
+   "plazo": "10 días hábiles a contar del siguiente al de la publicación del anuncio extracto de la convocatoria en el BOE",
+   "fin": null,
+   "url": "https://dogv.gva.es/datos/2026/12/02/pdf/2026_37518_es.pdf",
+   "fuente": "DOGV Núm.10506 02/12/2026-37518",
+   "fase": "bases"
   },
   {
    "id": "BOE-A-2026-24746",
@@ -543,7 +575,7 @@
    "fase": "plazo"
   }
  ],
- "boja_ultimo": 237,
+ "boja_ultimo": 238,
  "sevilla": [
   {
    "fecha": "2026-11-26",
@@ -598,7 +630,6 @@
  "sevilla_ok": true,
  "sevilla_v": 3,
  "bop_ok": [
-  "2026-11-10",
   "2026-11-11",
   "2026-11-12",
   "2026-11-13",
@@ -618,7 +649,8 @@
   "2026-12-03",
   "2026-12-04",
   "2026-12-09",
-  "2026-12-10"
+  "2026-12-10",
+  "2026-12-11"
  ],
  "fallos": [],
  "sevilla_rrhh": [
