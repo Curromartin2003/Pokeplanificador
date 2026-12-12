@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-12T00:29+00:00",
+ "actualizado": "2026-12-12T15:36+00:00",
  "fuente": "BOE, sección II.B (datos abiertos)",
  "mias": [
   {
@@ -200,6 +200,22 @@
   }
  ],
  "espana": [
+  {
+   "id": "BOE-A-2026-26136",
+   "fecha": "2026-12-12",
+   "titulo": "Resolución de 4 de diciembre de 2026, del Ayuntamiento de Motril (Granada), referente a la convocatoria para proveer varias plazas.",
+   "organismo": "Ayuntamiento de Motril",
+   "provincia": "Granada",
+   "plazas": 6,
+   "sistema": "Oposición libre",
+   "detalle": "Seis plazas de Bombero/a, pertenecientes a la escala de Administración Especial, subescala Servicios especiales y clase Servicio de extinción de incendios, por el sistema de oposición, en turno libre.",
+   "bases": null,
+   "plazo": "20 días hábiles desde el día siguiente a la publicación en el BOE",
+   "fin": "2027-01-13",
+   "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26136",
+   "fuente": "BOE",
+   "fase": "plazo"
+  },
   {
    "id": "BOE-A-2026-25858",
    "fecha": "2026-12-09",
