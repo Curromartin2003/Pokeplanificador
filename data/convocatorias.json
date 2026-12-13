@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-13T06:25+00:00",
+ "actualizado": "2026-12-13T22:53+00:00",
  "fuente": "BOE, sección II.B (datos abiertos)",
  "mias": [
   {
@@ -666,7 +666,9 @@
   "2026-12-10",
   "2026-12-11"
  ],
- "fallos": [],
+ "fallos": [
+  "Tablón de la sede electrónica de Alcalá"
+ ],
  "sevilla_rrhh": [
   "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/01-bases-bop.pdf",
   "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/02-bases-boja.pdf",
