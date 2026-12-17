@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-17T03:18+00:00",
+ "actualizado": "2026-12-17T11:00+00:00",
  "fuente": "BOE, sección II.B (datos abiertos)",
  "mias": [
   {
@@ -200,6 +200,22 @@
   }
  ],
  "espana": [
+  {
+   "id": "BOE-A-2026-26436",
+   "fecha": "2026-12-17",
+   "titulo": "Resolución de 2 de diciembre de 2026, del Consorcio de Extinción de Incendios y Salvamento de Alicante (Alicante/Alacant), referente a la convocatoria para proveer varias plazas.",
+   "organismo": "Consorcio de Extinción de Incendios y Salvamento de Alicante",
+   "provincia": "Alicante/Alacant",
+   "plazas": 93,
+   "sistema": "Concurso-oposición",
+   "detalle": "Noventa y tres plazas de Bombero/a, pertenecientes a la escala de Administración Especial, subescala Servicios especiales y clase Servicio de extinción de incendios, por el sistema de concurso-oposición, en turno libre.",
+   "bases": null,
+   "plazo": "10 días hábiles desde el día siguiente a la publicación en el BOE",
+   "fin": "2027-01-04",
+   "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26436",
+   "fuente": "BOE",
+   "fase": "plazo"
+  },
   {
    "id": "BOE-A-2026-26136",
    "fecha": "2026-12-12",
