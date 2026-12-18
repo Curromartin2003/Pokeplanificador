@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-17T11:00+00:00",
+ "actualizado": "2026-12-18T01:33+00:00",
  "fuente": "BOE, sección II.B (datos abiertos)",
  "mias": [
   {
@@ -58,14 +58,14 @@
     {
      "nombre": "Portal de empleo de Aena",
      "url": "https://empleo.aena.es/",
-     "revisada": "2026-12-17",
+     "revisada": "2026-12-18",
      "hash": "1a82e3440c2325c2",
      "pdfs": []
     },
     {
      "nombre": "Programa IC10 (PDF)",
      "url": "https://empleo.aena.es/ocupaciones/Lists/Ocupaciones/Attachments/40/3.Programa_IC10.pdf",
-     "revisada": "2026-12-17",
+     "revisada": "2026-12-18",
      "hash": "8b0d482f844d991d",
      "pdfs": []
     }
@@ -607,7 +607,7 @@
    "fase": "plazo"
   }
  ],
- "boja_ultimo": 242,
+ "boja_ultimo": 243,
  "sevilla": [
   {
    "fecha": "2026-11-26",
@@ -662,7 +662,6 @@
  "sevilla_ok": true,
  "sevilla_v": 3,
  "bop_ok": [
-  "2026-11-17",
   "2026-11-18",
   "2026-11-19",
   "2026-11-20",
@@ -682,7 +681,8 @@
   "2026-12-14",
   "2026-12-15",
   "2026-12-16",
-  "2026-12-17"
+  "2026-12-17",
+  "2026-12-18"
  ],
  "fallos": [
   "Tablón de la sede electrónica de Alcalá"
