@@ -297,7 +297,7 @@ def bop_sevilla_dia(f):
 def tablon_gestiona(url):
     """Anuncios del tablón de una sede electrónica de esPublico Gestiona (…sedelectronica.es/board):
     [{titulo, expediente, fecha (ISO), url}]. Lanza excepción si no se puede leer."""
-    pag = get(url, timeout=40, intentos=4)
+    pag = get(url, timeout=20, intentos=1)  # suele estar bloqueado desde fuera de España (se intenta una vez por revisión)
     out = []
     for fila in re.findall(r"<tr>(.*?)</tr>", pag, re.S):
         m = re.search(r'href="([^"]*(?:preview|view)-document/[^"]+)"[^>]*title="([^"]*)"', fila)
@@ -474,6 +474,7 @@ def main():
             print("  +", r["organismo"], r["plazas"], r["sistema"], r["fin"])
     # Mis convocatorias: anuncios del BOE (cualquier sección II.B) que las nombran.
     hechos = {n["url"] for c in mias for n in c.get("novedades", [])}
+    tablones = {}
     for c in mias:
         for claves in c.get("boe", []):
             for fecha, sumario in zip(fechas, sumarios):
@@ -517,9 +518,12 @@ def main():
             try:
                 filas = tablon_gestiona(tb["url"])
             except Exception as e:
-                print("  tablón: error", tb["nombre"], e)
-                FALLOS.append(tb["nombre"])
+                # Las sedes de Gestiona cortan las conexiones desde fuera de España: no se cuenta como fallo del día
+                # (la ficha lo explica y tiene un botón para abrir el tablón).
+                tablones[tb["url"]] = "bloqueado"
+                print("  tablón (bloqueado desde fuera de España):", tb["nombre"], e)
                 continue
+            tablones[tb["url"]] = "ok"
             for fila in filas:
                 texto = f"{fila['titulo']} {fila['descripcion']}"
                 if fila["url"] in hechos:
@@ -659,7 +663,7 @@ def main():
         "fuente": "BOE, sección II.B (datos abiertos)",
         "mias": mias, "espana": lista, "boja_ultimo": boja_ultimo, "sevilla": sevilla,
         "sevilla_ok": bool(datos.get("sevilla_ok") or leidos_se), "sevilla_v": 3 if leidos_se else datos.get("sevilla_v", 0),
-        "bop_ok": bop_ok, "fallos": sorted(set(FALLOS)), "sevilla_rrhh": sorted(rrhh),
+        "bop_ok": bop_ok, "fallos": sorted(set(FALLOS)), "tablones": tablones, "sevilla_rrhh": sorted(rrhh),
     }, ensure_ascii=False, indent=1) + "\n")
     REVISADOS.write_text(json.dumps(revisados, separators=(",", ":")) + "\n")
 

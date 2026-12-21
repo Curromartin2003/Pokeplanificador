@@ -240,13 +240,20 @@ const claveNov = x => { let h = 2166136261; for (const ch of String(x.id || x.ur
 const baseNov = () => st.convVisto || E.sumaDias(HOY(), -7);
 const esNueva = (x, leidas = st.convLeidas) => !(leidas || {})[claveNov(x)] && (x.fecha || "") >= baseNov();
 const espanaAviso = c => (c.fin && c.fin >= HOY()) || c.fase === "bases";
+// Novedades de una convocatoria: las de la revisión automática + las que la app ha encontrado en el tablón de la sede
+// desde tu móvil (st.novedadesApp, guardadas en tu cuenta para verlas en todos tus dispositivos).
+function misNovedades(c) {
+  const urls = new Set((c.novedades || []).map(n => n.url));
+  const app = Object.values((st && st.novedadesApp) || {}).filter(n => n && n.conv === c.id && !urls.has(n.url));
+  return [...(c.novedades || []), ...app];
+}
 function todasNovedades() {
   if (!conv) return [];
-  return [...conv.mias.flatMap(c => c.novedades || []), ...(conv.sevilla || []), ...conv.espana.filter(espanaAviso)];
+  return [...conv.mias.flatMap(misNovedades), ...(conv.sevilla || []), ...conv.espana.filter(espanaAviso)];
 }
 function avisoConv() {
   if (!conv) return "";
-  const nov = [...conv.mias.flatMap(c => (c.novedades || []).filter(n => esNueva(n)).map(n => ({...n, conv: c.nombre.split(" · ")[0]}))),
+  const nov = [...conv.mias.flatMap(c => misNovedades(c).filter(n => esNueva(n)).map(n => ({...n, conv: c.nombre.split(" · ")[0]}))),
     ...(conv.sevilla || []).filter(x => esNueva(x)).map(x => ({fecha: x.fecha, url: x.url, texto: x.titulo, conv: x.tipo === "Ayuntamiento" ? "Ayuntamiento de Sevilla · Recursos Humanos" : `BOP de Sevilla · ${x.org || "Sevilla"} · ${x.tipo}`})),
     // Todas las de bombero/a de turno libre de España que han salido desde la última vez.
     ...conv.espana.filter(c => espanaAviso(c) && esNueva(c)).map(c => ({fecha: c.fecha, url: c.url,
@@ -523,6 +530,7 @@ async function cargarConv() {
   convCargando = false;
   pintar();
 }
+
 const ANDALUCIA = /almer[ií]a|c[aá]diz|c[oó]rdoba|granada|huelva|ja[eé]n|m[aá]laga|sevilla/i;
 function novedadesSinVer() {
   if (!conv) return 0;
@@ -545,12 +553,16 @@ function vConvocatorias(hoy) {
   }
   const fecha = f => f ? E.fechaLarga(f, false) + (f.slice(0, 4) !== String(new Date().getFullYear()) ? "" : "") : "pendiente";
   const mias = conv.mias.map(c => {
-    const nov = [...(c.novedades || [])].sort((a, b) => b.fecha.localeCompare(a.fecha));
+    const nov = misNovedades(c).sort((a, b) => b.fecha.localeCompare(a.fecha));
     const fases = c.fases.map(f => `<li class="${f.hecho ? "hecho" : ""}"><span>${f.hecho ? "✓" : "○"}</span><span class="f">${f.fecha ? E.fechaLarga(f.fecha, false) : "pendiente"}</span><span>${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.texto)}</a>` : esc(f.texto)}</span></li>`).join("");
     return `<div class="conv"><span class="estado">${esc(c.estado)}</span><h3>${esc(c.nombre)}</h3>
       <p class="meta">${esc(c.lugar)} · ${esc(c.plazas)} · ${esc(c.sistema)}</p>
       <ul class="fases">${fases}</ul>
       ${nov.length ? `<b class="small">Novedades</b><ul class="novedades">${nov.map(n => `<li class="${nueva(n) ? "nueva" : ""}"><small>${E.fechaLarga(n.fecha, false)}</small> ${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.texto)}</a>` : esc(n.texto)}</li>`).join("")}</ul>` : ""}
+      ${(c.tablon || []).map(tb => `<p class="nota tablon-estado">${(conv.tablones || {})[tb.url] === "ok"
+        ? `✅ ${esc(tb.nombre)}: revisado automáticamente.`
+        : `⚠️ ${esc(tb.nombre)}: la sede no permite la revisión automática desde fuera de España. Algunas listas salen también en el BOP de Sevilla (ese sí se revisa cada hora), pero las notas, plantillas y listas de aprobados pueden salir solo aquí: ábrelo de vez en cuando.`}
+        <a class="btn peque sec" href="${esc(tb.url)}" target="_blank" rel="noopener">Abrir el tablón</a></p>`).join("")}
       <details><summary>Más información</summary><p class="nota">${esc(c.resumen)}</p><p class="nota">${esc(c.aviso || "")}</p></details>
       <div class="enlaces">${c.enlaces.map(e => `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.texto)}</a>`).join("")}</div></div>`;
   }).join("");

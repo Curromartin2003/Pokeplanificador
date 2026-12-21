@@ -48,7 +48,11 @@ Pokecallejero (repo `Pokecallejero-oficial`), con el mismo proyecto de Firebase 
   páginas vigiladas (`vigilar[].pdfs`), anuncios del BOP de Sevilla (`bop_sevilla`) y cambios de texto en las páginas).
   Las novedades sin ver salen también en Hoy. «Visto» va por novedad (`convLeidas: {claveNov: fecha}`), no por día: antes lo que
   la revisión encontraba después de entrar en Plazas ese mismo día quedaba como visto (pasó con la plantilla de Alcalá).
-  Revisión: programada cada hora (GitHub retrasa horas o se salta muchas ejecuciones programadas).
+  Revisión: programada cada hora, y cada ejecución que arranca da 6 vueltas (una por hora, ~5,5 h) porque GitHub se salta
+  muchas ejecuciones programadas; tras publicar lanza `hosting.yml` (los push del bot no lo disparan).
+  Tablones de sedes esPublico Gestiona (*.sedelectronica.es): desde el 13-12-2026 cortan las conexiones desde fuera de España
+  (también a GitHub). Se intenta una vez por revisión (`tablones[url]` = ok/bloqueado) y la ficha avisa con un botón para abrirlo;
+  NO se usa ningún intermediario para saltarse ese bloqueo. Las listas oficiales de Alcalá también salen en el BOP de Sevilla.
   Solo se publica si hay cambios. `SIN_BOP_SEVILLA` (festivos) evita falsos «no se pudo leer». Ayuntamiento de Sevilla:
   `SEVILLA_RRHH` (web de Recursos Humanos, acceso libre): cada PDF nuevo de bomberos entra en el radar (`sevilla_rrhh`). `get` reintenta y usa `scripts/certs/intermedios.pem` (intermedios que
   algunas webs no envían, p. ej. alcaladeguadaira.es). Tablón de sedes Gestiona (`tablon: [{nombre, url, claves, expedientes}]`,
