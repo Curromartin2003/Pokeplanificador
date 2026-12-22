@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-22T00:49+00:00",
+ "actualizado": "2026-12-22T08:17+00:00",
  "fuente": "BOE, sección II.B (datos abiertos)",
  "mias": [
   {
@@ -685,7 +685,7 @@
  ],
  "fallos": [],
  "tablones": {
-  "https://ciudadalcala.sedelectronica.es/board": "bloqueado"
+  "https://ciudadalcala.sedelectronica.es/board": "ok"
  },
  "sevilla_rrhh": [
   "https://www.sevilla.org/servicios/empleo/servicio-de-recursos-humanos/convocatorias-oposiciones-concursos/ayuntamiento-de-sevilla/funcionario/acceso-libre/bombero-31-plazas/01-bases-bop.pdf",
