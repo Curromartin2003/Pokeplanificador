@@ -370,3 +370,33 @@ test("nunca se envían objetos vacíos a Firestore (con merge borrarían lo que 
   const p = E.semilla(st, "2026-11-25");
   assert.ok(!("dias" in p) && !("semanas" in p) && !("manual" in p), "la semilla no lleva apartados vacíos");
 });
+
+test("repaso espaciado: sale al día siguiente, se aleja si se recuerda y vuelve mañana si cuesta", () => {
+  let st = base();
+  const id = E.cola(st, "leg").items[0].id;
+  assert.equal(E.repasos(st, HOY).todos.length, 0);
+  st = aplicar(st, {dias: {[HOY]: {s: {items: [[id, 1]]}}}});
+  assert.equal(E.repasos(st, HOY).pend.length, 0);
+  const d1 = "2026-11-04";
+  assert.deepEqual(E.repasos(st, d1).hoy.map(x => x.id), [id]);
+  const p = E.repasar(st, d1, id, 2);
+  assert.equal(p.repasos[id].f, "2026-11-11");
+  assert.equal(E.repasar(st, d1, id, 1).repasos[id].f, "2026-11-07");
+  st = E.completar({...st, ...p});
+  assert.equal(E.repasos(st, d1).pend.length, 0);
+  assert.equal(E.repasos(st, "2026-11-11").pend.length, 1);
+  const q = E.repasar(st, "2026-11-11", id, 0, " plazos ");
+  assert.equal(q.repasos[id].f, "2026-11-12"); assert.equal(q.repasos[id].nota, "plazos");
+  assert.equal(E.repasos(E.completar({...st, ...q}), "2026-11-11").todos[0].nivel, "floja");
+});
+
+test("repaso: como mucho 3 al día y no cambia ni el plan ni los puntos", () => {
+  const st0 = base(), its = E.cola(st0, "leg").items.slice(0, 6);
+  let st = aplicar(st0, {manual: Object.fromEntries(its.map(c => [c.id, 1]))});
+  assert.equal(E.repasos(st, HOY).hoy.length, 3);
+  const plan = JSON.stringify(E.dia(st, HOY, HOY).plan), pts = E.resumen(st, HOY).total;
+  st = E.completar({...st, ...E.repasar(st, HOY, its[0].id, 1)});
+  assert.equal(E.repasos(st, HOY).hoy.length, 2);
+  assert.equal(JSON.stringify(E.dia(st, HOY, HOY).plan), plan);
+  assert.equal(E.resumen(st, HOY).total, pts);
+});

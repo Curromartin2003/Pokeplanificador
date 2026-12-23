@@ -77,6 +77,7 @@ try {
   ok((await p.$$(".semana .dia")).length === 6, "la semana va del martes (inicio del plan) al domingo");
   ok((await p.textContent(".semana")).includes("Específico"), "el jueves toca específico");
   await p.click("nav [data-v=temario]");
+  await p.click("[data-a=segTem][data-k=esp]");
   await p.click("[data-k='esp6']");
   ok((await p.textContent("#vista")).includes("Hidráulica (CEIS)"), "el temario muestra las partes con tus PDF");
   ok((await p.textContent("#vista")).includes("Sin PDF: fuera de la vuelta"), "los temas sin PDF quedan fuera de la vuelta");
@@ -86,6 +87,18 @@ try {
   await p.click("nav [data-v=progreso]");
   ok((await p.textContent("#vista")).includes("Terminas la 1.ª vuelta"), "calcula cuándo acabas la vuelta");
   if (shots) await p.screenshot({path: shots + "/5-progreso.png", fullPage: true});
+  ok(await p.evaluate(() => { const c = document.querySelector(".cal"), t = c.parentElement.getBoundingClientRect(); return [...c.children].every(x => x.getBoundingClientRect().right <= t.right); }), "el calendario cabe en su tarjeta");
+  // Repaso de memoria: recordar, comprobar, puntuar; queda guardado con su próxima fecha y la nota.
+  await p.click("nav [data-v=hoy]");
+  await p.click(".repaso [data-a=repasar]");
+  await p.click("#modal [data-m=ver]");
+  await p.fill("#repNota", "plazo de 15 días");
+  await p.click("#modal [data-r='0']");
+  await p.click("#modal .cerrar");
+  const rp = await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem("pp.estado")).repasos));
+  ok(rp.length === 1 && rp[0].f === "2026-11-12" && rp[0].nota === "plazo de 15 días", "repaso: lo que cuesta vuelve mañana, con lo que fallaste");
+  await p.click("nav [data-v=progreso]");
+  ok((await p.textContent(".memoria")).includes("Fallaste en: plazo de 15 días"), "Progreso enseña tus puntos flojos");
   await p.click("#btnAjustes");
   await p.fill("#examen", "2027-10-15");
   await p.dispatchEvent("#examen", "change");
@@ -93,7 +106,8 @@ try {
   if (shots) await p.screenshot({path: shots + "/6-ajustes.png", fullPage: true});
   await p.click("nav [data-v=convocatorias]");
   await p.waitForSelector(".conv");
-  const tc = await p.textContent("#vista");
+  let tc = "";
+  for (const k of ["mias", "sevilla", "espana"]) { await p.click(`[data-a=segConv][data-k=${k}]`); tc += await p.textContent("#vista"); }
   ok(tc.includes("Mis convocatorias") && tc.includes("Aena") && tc.includes("Alcalá de Guadaíra") && tc.includes("Cazorla"), "convocatorias: las tuyas");
   ok(tc.includes("Convocatorias España") && tc.includes("Zaragoza"), "convocatorias: España");
   await p.click("[data-a=filtroConv][data-f=andalucia]");

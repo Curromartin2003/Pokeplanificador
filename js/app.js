@@ -120,7 +120,27 @@ function errorAcceso(e) {
 }
 
 /* ---------- pintado general ---------- */
-function pantalla(html) { $("#vista").innerHTML = html; }
+// Los desplegables abiertos siguen abiertos al repintar la misma pantalla.
+function pantalla(html) {
+  const v = $("#vista"), clave = d => d.querySelector("summary") ? d.querySelector("summary").textContent + "|" + [...v.querySelectorAll("details")].filter(x => x.querySelector("summary")?.textContent === d.querySelector("summary").textContent).indexOf(d) : "";
+  const abiertos = v.dataset.v === ui.vista ? new Set([...v.querySelectorAll("details[open]")].map(clave)) : new Set();
+  v.innerHTML = html; v.dataset.v = ui.vista;
+  if (abiertos.size) v.querySelectorAll("details").forEach(d => { if (abiertos.has(clave(d))) d.open = true; });
+}
+// Animación de entrada: solo al navegar (nunca cuando se repinta porque ha llegado un dato). dir: 1 derecha, -1 izquierda, 0 sube.
+const ORDEN = ["hoy", "semana", "temario", "progreso", "parque", "convocatorias", "ajustes"];
+let tEntrada = null;
+function entrar(dir = 0) {
+  const v = $("#vista");
+  clearTimeout(tEntrada);
+  v.classList.remove("entra"); void v.offsetWidth;
+  v.style.setProperty("--dx", dir * 28 + "px"); v.style.setProperty("--dy", dir ? "0px" : "14px");
+  v.classList.add("entra");
+  tEntrada = setTimeout(() => v.classList.remove("entra"), 900);
+}
+// Selector de apartados dentro de una pantalla.
+const segmentos = (a, sel, ops) => `<div class="seg" role="tablist" style="--n:${ops.length};--i:${Math.max(0, ops.findIndex(o => o[0] === sel))}"><i class="seg-gota"></i>${ops.map(([k, t, n]) =>
+  `<button role="tab" aria-selected="${k === sel}" class="${k === sel ? "on" : ""}" data-a="${a}" data-k="${k}">${t}${n ? `<em>${n}</em>` : ""}</button>`).join("")}</div>`;
 let memoPrev = {k: null, v: null};
 function prevs(hoy) {
   const k = hoy + JSON.stringify([st.dias, st.manual, st.materiales, st.semanas, st.ritmo, st.titulos]);
@@ -137,10 +157,14 @@ function pintar() {
   $("#puntos").onclick = () => abrirNiveles();
   $("#puntos").className = "puntos " + (res.total > 0 ? "pos" : res.total < 0 ? "neg" : "");
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.v === ui.vista));
+  const iTab = ORDEN.indexOf(ui.vista), barraTabs = $("nav.tabs");
+  barraTabs.classList.toggle("sin", iTab < 0 || iTab > 5); if (iTab >= 0 && iTab <= 5) barraTabs.style.setProperty("--i", iTab);
   const f = {hoy: vHoy, semana: vSemana, temario: vTemario, progreso: vProgreso, ajustes: vAjustes, convocatorias: vConvocatorias, parque: vParque}[ui.vista] || vHoy;
   badgeConv();
   pantalla(f(hoy, res));
+  $("#vista").classList.remove("entra");
   enlazar();
+  ui.marcado = null; ui.recien = null;
   if (ui.vista === "parque") montarParque();
   // Al empezar la semana (o si aún no está puesta) se pregunta el día libre y las clases de Luis.
   const mon = E.lunes(hoy);
@@ -163,6 +187,7 @@ function vHoy(hoy) {
   let aviso = "";
   if (fecha === hoy && d.dow === 6 && !st.semanas[E.lunes(E.sumaDias(hoy, 1))])
     aviso = `<div class="aviso">Mañana empieza semana. <button class="btn peque" data-a="semanaSig">Elegir día libre y clases de Luis</button></div>`;
+  if (fecha !== hoy) ui.anillo = 0;
   if (fecha === hoy) aviso = avisoCambios(hoy) + avisoPremio(hoy) + avisoConv() + aviso + camino(hoy);
   if (antes) return nav + `<div class="vacio"><p>El plan empieza el ${E.fechaLarga(st.inicio)}.</p></div>`;
   if (d.tipo === "libre") return nav + aviso + `<div class="libre"><div class="big">🌴</div><h2>Día libre</h2><p>Hoy no hay objetivos ni estudio: descansa de verdad. La puntuación no cambia.</p></div>` + botonLibre(fecha) + manana(hoy, fecha);
@@ -173,10 +198,17 @@ function vHoy(hoy) {
   const hechos = cuentan.filter(i => c[i]).length;
   const p = E.puntosDia(d, rec, st);
   const chip = d.tipo === "luis" ? `<span class="chip luis">Clase de Luis</span>` : `<span class="chip ${d.materia}">${E.MATERIAS[d.materia]}</span>`;
-  const marcador = `<div class="marcador ${p > 0 ? "pos" : p < 0 ? "neg" : "cero"}">
-    <div class="anillo" style="--p:${hechos / N}"><span>${hechos}/${N}</span></div>
-    <div><b>${futuro ? "Aún no ha llegado" : p > 0 ? "🚒 ¡Turno completado! +1" : p < 0 ? "−1 punto" : "Se mantiene"}</b>
-    <p>${futuro ? "Podrás marcar los objetivos ese día." : hechos === N ? "¡Todos hechos!" : hechos === N - 1 ? "Te falta 1: con todos sumas un punto." : `Te faltan ${N - hechos}. Si fallas 2 o más, restas un punto.`}${d.sinEstudio ? ` Hoy sin estudio: cuentan los otros ${N}.` : ""}</p>
+  // Lo siguiente sin marcar de hoy: un toque te lleva a ello.
+  const sig = fecha === hoy ? cuentan.find(i => !c[i]) : undefined;
+  const nomSig = i => i === E.I_ESTUDIO ? (d.tipo === "luis" ? "Clase de Luis" : `Estudio de ${d.partes.map(x => E.MATERIAS[x.t].toLowerCase()).join(" y ")}`) : i === E.I_CALLE ? `Callejero · ${E.textoMin(d.minCal)}` : lista[i].t;
+  const siguiente = sig === undefined ? "" : `<button class="siguiente" data-a="irObj" data-i="${sig}"><span>Lo siguiente</span><b>${esc(lista[sig].ic)} ${esc(nomSig(sig))}</b><i aria-hidden="true">↓</i></button>`;
+  const p0 = typeof ui.anillo === "number" ? ui.anillo : 0; ui.anillo = hechos / N;
+  // Mientras el día no acaba, no se da el punto por perdido.
+  const enCurso = fecha === hoy && p < 0;
+  const marcador = `<div class="marcador ${p > 0 ? "pos" : enCurso ? "curso" : p < 0 ? "neg" : "cero"} ${ui.marcado !== null && ui.marcado !== undefined && hechos === N ? "fiesta" : ""}">
+    <div class="anillo" style="--p:${hechos / N};--p0:${p0}"><span>${hechos}/${N}</span></div>
+    <div><b>${futuro ? "Aún no ha llegado" : p > 0 ? "🚒 ¡Turno completado! +1" : enCurso ? `Llevas ${hechos} de ${N}` : p < 0 ? "−1 punto" : "Se mantiene"}</b>
+    <p>${futuro ? "Podrás marcar los objetivos ese día." : hechos === N ? "¡Todos hechos!" : hechos === N - 1 ? "Te falta 1: con todos sumas un punto." : enCurso ? `Te faltan ${N - hechos} para sumar el punto de hoy.` : `Te faltan ${N - hechos}. Si fallas 2 o más, restas un punto.`}${d.sinEstudio ? ` Hoy sin estudio: cuentan los otros ${N}.` : ""}</p>
     ${chip}</div></div>`;
 
   const items = lista.filter(o => E.activoEn(o, fecha)).map(o => {
@@ -211,7 +243,7 @@ function vHoy(hoy) {
     }
     if (!cuentan.includes(i)) return `<li class="obj nocuenta"><span class="tick fuera">–</span>
       <div class="txt"><span class="t"><span class="ic">${esc(o.ic)}</span>${esc(i === E.I_ESTUDIO ? (d.tipo === "luis" ? "Clase de Luis" : "Estudio") : "Callejero")}</span><p class="det">Hoy sin estudio (0 h): no cuenta para los puntos.</p></div></li>`;
-    return `<li class="obj ${c[i] ? "ok" : ""}">
+    return `<li class="obj ${c[i] ? "ok" : ""} ${ui.marcado === i ? "recien" : ""}" data-obj="${i}">
       <button class="tick" data-tick="${i}" ${futuro ? "disabled" : ""} aria-pressed="${c[i]}" aria-label="${esc(titulo)}">
         <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
       <div class="txt"><span class="t"><span class="ic">${esc(o.ic)}</span>${esc(titulo)}</span>${det}</div>${lapiz}</li>`;
@@ -220,7 +252,82 @@ function vHoy(hoy) {
     <select id="tiempoDia">${[["", `Normal (${E.textoMin(d.horasNormales)})`], ["0", "0 h (sin estudio)"], ["60", "1 h"], ["120", "2 h"], ["180", "3 h"]]
       .map(([v, t]) => `<option value="${v}" ${(d.horasCambiadas ? String(d.total) : "") === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
     ${d.horasCambiadas ? `<span class="nota">Cambiado solo este día.</span>` : ""}</div>`;
-  return nav + aviso + marcador + `<ul class="objs">${items}</ul>` + botonLibre(fecha) + tiempo + manana(hoy, fecha);
+  return nav + aviso + marcador + siguiente + (fecha === hoy ? tarjetaRepaso(hoy) : "") + `<ul class="objs">${items}</ul>` + botonLibre(fecha) + tiempo + manana(hoy, fecha);
+}
+
+const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- repaso espaciado ---------- */
+function tarjetaRepaso(hoy) {
+  const r = E.repasos(st, hoy);
+  if (!r.todos.length) return "";
+  const n = r.hoy.length;
+  if (!n) return r.hechosHoy ? `<div class="repaso hecho"><span class="rp-emo">🧠</span><div><b>Repaso de hoy hecho</b><p>${r.hechosHoy} ${r.hechosHoy === 1 ? "parte repasada" : "partes repasadas"}. ${r.pend.length ? `<button class="enlace peque" data-a="repasar">Repasar otra más</button>` : "Las demás te las pido cuando toque."}</p></div></div>` : "";
+  return `<div class="repaso"><span class="rp-emo">🧠</span><div><b>Repaso de memoria</b>
+    <p>${n * E.MIN_REPASO} min · ${r.hoy.map(x => `T${x.n} ${esc(x.nombre)}`).slice(0, 2).join(" · ")}${n > 2 ? ` y ${n - 2} más` : ""}</p></div><button class="btn peque" data-a="repasar">Empezar</button></div>`;
+}
+const PISTAS = {
+  leg: ["¿Qué regula y en qué artículos está?", "Plazos, mayorías, números y excepciones", "¿Quién es competente para qué?", "¿Con qué otra cosa te lo cambiaría el tribunal para que piques?"],
+  esp: ["Definiciones y clasificación", "Cifras, unidades y valores límite", "Material que se usa y orden del procedimiento", "¿Con qué otra cosa te lo cambiaría el tribunal para que piques?"],
+};
+// Primero recordar sin mirar, después comprobar con el PDF y decir cómo ha ido: eso decide cuándo vuelve a salir.
+function abrirRepaso(id) {
+  const hoy = HOY(), r0 = E.repasos(st, hoy);
+  const cola = id ? r0.todos.filter(x => x.id === id) : r0.hoy.length ? r0.hoy : r0.pend.slice(0, 1);
+  if (!cola.length) return;
+  const box = $("#modal"), total = cola.length, res = [0, 0, 0];
+  let i = 0, paso = 1, nota = "";
+  box.hidden = false; box.dataset.cerrable = "1";
+  const cerrar = () => { box.hidden = true; };
+  const cab = `<div class="hoja-cab"><h2>🧠 Repaso de memoria</h2><button class="ico cerrar" data-m="cerrar" aria-label="Cerrar">✕</button></div>`;
+  const pon = html => {
+    const h = box.querySelector(".hoja");
+    h.innerHTML = cab + `<div class="rep-paso">${html}</div>`; h.scrollTop = 0;
+    h.querySelectorAll("[data-m=cerrar]").forEach(b => b.onclick = cerrar);
+  };
+  const pintarR = () => {
+    if (i >= total) {
+      pon(`<div class="rep-fin"><div class="big">💪</div><h2>Repaso terminado</h2><p>${[["Te sabes", 2], ["Regular", 1], ["Han costado", 0]].filter(x => res[x[1]]).map(x => `${x[0]}: <b>${res[x[1]]}</b>`).join(" · ")}</p>
+        <p class="nota">Lo que ha costado vuelve mañana. Lo que te sabes tarda más en salir.</p></div><div class="acciones"><button class="btn" data-m="cerrar">Hecho</button></div>`);
+      return;
+    }
+    const x = cola[i], ant = x.rep;
+    const quien = `<div class="rep-prog" aria-label="Parte ${i + 1} de ${total}">${cola.map((_, k) => `<i class="${k < i ? "ya" : k === i ? "aqui" : ""}"></i>`).join("")}</div>
+      <span class="chip ${x.t}">${E.MATERIAS[x.t]} · Tema ${x.n}</span><h3 class="rep-tit">${esc(x.nombre)}</h3><p class="nota">${esc(x.titulo)}</p>`;
+    if (paso === 1) {
+      pon(`${quien}<p class="rep-orden"><b>Sin mirar el PDF</b>, di en voz alta o escribe en un papel todo lo que recuerdes de esta parte.</p>
+        <ul class="rep-pistas">${PISTAS[x.t].map(t => `<li>${t}</li>`).join("")}</ul>
+        ${ant && ant.nota ? `<p class="rep-fallo"><b>La última vez fallaste en:</b> ${esc(ant.nota)}</p>` : ""}
+        <div class="acciones"><button class="btn" data-m="ver">Ya está: comprobar</button></div>`);
+      box.querySelector("[data-m=ver]").onclick = () => { paso = 2; nota = (ant && ant.nota) || ""; pintarR(); };
+      return;
+    }
+    const cuando = k => { const d = E.siguienteRepaso(ant, k).dias; return d === 1 ? "mañana" : `en ${d} días`; };
+    pon(`${quien}<p class="rep-orden">Ahora <b>abre tu PDF y compara</b>.${x.ref ? ` <span class="ref">📄 ${esc(x.ref)}</span>` : ""}</p>
+      <label class="campo"><span>¿Qué se te ha olvidado? (te lo recuerdo la próxima vez)</span><input type="text" id="repNota" maxlength="200" placeholder="Ej.: el plazo es de 15 días, no de 10" value="${esc(nota)}"></label>
+      <p class="rep-preg">¿Cómo ha ido?</p>
+      <div class="rep-notas">${[[0, "😓", "Me ha costado"], [1, "🙂", "Regular"], [2, "💪", "Me lo sé"]].map(([k, e, t]) => `<button data-r="${k}"><span>${e}</span><b>${t}</b><small>vuelve ${cuando(k)}</small></button>`).join("")}</div>`);
+    box.querySelector("#repNota").oninput = e => { nota = e.target.value; };
+    box.querySelectorAll("[data-r]").forEach(b => b.onclick = () => {
+      const k = +b.dataset.r; res[k]++;
+      guardar(E.repasar(st, hoy, x.id, k, nota));
+      i++; paso = 1; nota = ""; pintarR();
+    });
+  };
+  pintarR();
+}
+// Cuánto de lo estudiado está asentado (Progreso).
+function tarjetaMemoria(hoy) {
+  const r = E.repasos(st, hoy), n = k => r.todos.filter(x => x.nivel === k).length;
+  if (!r.todos.length) return `<div class="tarjeta"><h3>🧠 Tu memoria</h3><p class="nota">Cuando termines tu primera parte del temario, aquí verás qué tienes asentado y qué toca repasar.</p></div>`;
+  const niveles = [["nueva", "Sin repasar"], ["floja", "Floja"], ["marcha", "Asentándose"], ["solida", "Sólida"]];
+  const flojas = r.todos.filter(x => x.nivel === "floja" || (x.rep && x.rep.nota && x.nivel !== "solida")).sort((a, b) => a.rep.r - b.rep.r || a.toca.localeCompare(b.toca)).slice(0, 4);
+  return `<div class="tarjeta memoria"><h3>🧠 Tu memoria</h3>
+    <p class="grande">${n("solida") ? `<b>${n("solida")} de ${r.todos.length}</b> partes estudiadas ya están sólidas.` : `Has estudiado <b>${r.todos.length}</b> ${r.todos.length === 1 ? "parte" : "partes"}. Repásalas para que no se olviden.`}</p>
+    <div class="mem-barra" aria-hidden="true">${niveles.map(([k]) => n(k) ? `<i class="m-${k}" style="flex:${n(k)}"></i>` : "").join("")}</div>
+    <ul class="mem-ley">${niveles.map(([k, t]) => `<li><i class="m-${k}"></i><b>${n(k)}</b> ${t}</li>`).join("")}</ul>
+    ${flojas.length ? `<h4>Tus puntos flojos</h4><ul class="mem-flojas">${flojas.map(x => `<li><div><b>T${x.n} · ${esc(x.nombre)}</b>${x.rep.nota ? `<small>Fallaste en: ${esc(x.rep.nota)}</small>` : ""}</div><button class="btn peque sec" data-a="repasar" data-id="${x.id}">Repasar</button></li>`).join("")}</ul>` : ""}
+    ${r.pend.length ? `<div class="mem-pie"><span class="nota">${r.pend.length === 1 ? "Te toca repasar 1 parte" : `Te toca repasar ${r.pend.length} partes`}: como mucho ${E.REPASOS_DIA} al día.</span><button class="btn peque" data-a="repasar">Repasar ahora</button></div>` : `<p class="nota">Hoy no te queda nada por repasar.</p>`}</div>`;
 }
 
 // Recompensas ganadas y aún sin cumplir.
@@ -298,7 +405,7 @@ function avisoCambios(hoy) {
   const vel = !st.etaVista ? `Tu 1.ª vuelta completa: <b>${E.fechaLarga(eta)}</b>.` : cambiaEta
     ? `1.ª vuelta: <s>${E.fechaLarga(st.etaVista)}</s> → <b>${E.fechaLarga(eta)}</b> (${Math.abs(dd)} días ${dd > 0 ? "más tarde" : "antes"}).`
     : `La fecha de tu 1.ª vuelta no cambia: ${E.fechaLarga(eta)}.`;
-  return `<div class="cambios"><b>Cambios en tu plan</b>${nuevos.length ? `<ul>${nuevos.map(c => `<li>${esc(c.texto)}</li>`).join("")}</ul>` : ""}
+  return `<div class="cambios"><b>Cambios en tu plan</b>${nuevos.length ? `<ul>${nuevos.slice(-2).reverse().map(c => `<li>${esc(c.texto)}</li>`).join("")}</ul>${nuevos.length > 2 ? `<details><summary>Ver ${nuevos.length - 2} anteriores</summary><ul>${nuevos.slice(0, -2).reverse().map(c => `<li>${esc(c.texto)}</li>`).join("")}</ul></details>` : ""}` : ""}
     <p>${vel}</p><button class="btn peque" data-a="leidoCambios" data-eta="${eta || ""}">Entendido</button></div>`;
 }
 
@@ -347,7 +454,7 @@ function vSemana(hoy) {
     const que = d.tipo === "libre" ? "Libre" : d.tipo === "luis" ? `Clase de Luis + callejero ${d.minCal} min` :
       `${d.partes.map(x => E.MATERIAS[x.t]).join(" y ")} ${E.textoMin(d.min)} + callejero ${d.minCal} min`;
     const temas = d.plan ? [...new Map(d.plan.map(x => [x.v + "-" + x.n, x])).values()].map(x => `${x.v > 1 ? x.v + ".ª v. · " : ""}T${x.n} ${esc(x.titulo)}`).join(" · ") : "";
-    return `<li class="dia ${d.tipo} ${d.fecha === hoy ? "hoy" : ""}" data-a="verDia" data-f="${d.fecha}">
+    return `<li class="dia ${d.tipo} ${d.partes && d.partes[0] ? "m-" + d.partes[0].t : ""} ${d.fecha === hoy ? "hoy" : ""}" data-a="verDia" data-f="${d.fecha}">
       <div class="dn"><b>${E.DIAS_CORTO[d.dow]}</b><span>${+d.fecha.slice(8)}</span></div>
       <div class="dq"><span class="t">${que}</span>${temas ? `<span class="s">${temas}</span>` : ""}</div>${pts}</li>`;
   }).join("");
@@ -356,7 +463,8 @@ function vSemana(hoy) {
 
 /* ---------- Temario ---------- */
 function vTemario(hoy) {
-  const pr = E.progreso(st, hoy), h = pr.leg.h, tiempos = E.tiemposTema(st, hoy);
+  const pr = E.progreso(st, hoy), h = pr.leg.h, tiempos = E.tiemposTema(st, hoy), rep = E.repasos(st, hoy).pend;
+  const seg = ui.segTem || (E.dia(st, hoy, hoy).materia === "esp" ? "esp" : "leg");
   const bloque = t => {
     const p = pr[t], v = p.vuelta, ts = E.temas(st, t), q = E.cola(st, t);
     const lista = ts.map(tm => {
@@ -365,6 +473,7 @@ function vTemario(hoy) {
       const pct = hechoMin / tot, est = pct >= 0.999 ? "hecho" : pct > 0.001 ? "curso" : "pend";
       const k = t + tm.n, abierto = ui.abierto[k], visto = E.temaVisto(st, hoy, t, tm.n);
       const subidos = st.materiales[k] || [];
+      const toca = rep.filter(x => x.t === t && x.n === tm.n).length;
       const partes = abierto ? `<ul class="partes">${cs.map(c => {
         const f = E.fraccion(h, c.id), e = f >= 0.999 ? "hecho" : f > 0.001 ? "curso" : "pend";
         return `<li class="${e}"><span>${c.partes > 1 ? c.parte + ". " : ""}${esc(c.nombre)}${c.ref ? `<small class="ref">📄 ${esc(c.ref)}</small>` : ""}</span><span class="m">${c.min} min</span>
@@ -379,15 +488,15 @@ function vTemario(hoy) {
       ${subidos.length ? `<ul class="subidos">${subidos.map((d, i) => `<li>📎 ${esc(d.doc)} <small>(${d.pal.length} págs., subido el ${E.fechaLarga(d.t, false)})</small> <button class="enlace peque" data-a="quitarPdf" data-k="${k}" data-i="${i}">Quitar</button></li>`).join("")}</ul>` : ""}
       ${t === "esp" && tm.n > 33 ? `<button class="enlace peque" data-a="renombrar" data-k="${k}">Cambiar el título de este tema</button>` : ""}
       <p class="contenido">${tm.material.length ? `<b>Tu material:</b> ${esc(tm.material.join(" · "))}<br>` : "<b>Sin material todavía:</b> partes según el decreto.<br>"}${esc(tm.contenido)}</p>` : "";
-      return `<li class="tema ${est}"><button class="cab" data-a="abrirTema" data-k="${k}">
-        <span class="num">${tm.n > 33 && t === "esp" ? "S" + (tm.n - 33) : tm.n}</span><span class="nom">${esc(tm.titulo)}${tm.material.length ? ` <span class="pdf" title="Con tu material">📄</span>` : ""}${visto && v === 1 ? ` <span class="chip visto">visto</span>` : ""}${(() => {
+      return `<li class="tema ${est} ${abierto ? "abierto" : ""} ${ui.recien === k ? "recien" : ""}"><button class="cab" data-a="abrirTema" data-k="${k}" aria-expanded="${!!abierto}">
+        <span class="num">${est === "hecho" ? "✓" : tm.n > 33 && t === "esp" ? "S" + (tm.n - 33) : tm.n}</span><span class="nom">${est === "hecho" ? `${tm.n}. ` : ""}${esc(tm.titulo)}${tm.material.length ? ` <span class="pdf" title="Con tu material">📄</span>` : ""}${visto && v === 1 ? ` <span class="chip visto">visto</span>` : ""}${(() => {
           const tt = Math.round(tiempos[`${k}|${v}`] || 0);
           // Minutos de estudio de este tema en esta vuelta (temporizador, temporizador libre y días marcados).
           const mins = n => `${n} min${n >= 60 ? ` (${E.textoMin(n)})` : ""}`;
           if (est === "hecho") return `<span class="tiempo-tema fin">✓ ${tt > 0 ? `Terminado en ${mins(tt)} de estudio` : "Terminado · sin tiempo apuntado"}</span>`;
           return tt > 0 ? `<span class="tiempo-tema">⏱ Llevas ${mins(tt)} de estudio</span>` : "";
-        })()}</span>
-        <span class="barra"><i style="width:${Math.round(pct * 100)}%"></i></span></button>${partes}</li>`;
+        })()}${toca ? `<span class="tiempo-tema toca">🧠 ${toca} ${toca === 1 ? "parte" : "partes"} por repasar</span>` : ""}</span>
+        <span class="pct">${est === "pend" ? "" : `<b>${Math.round(pct * 100)} %</b>`}<span class="barra"><i style="width:${Math.round(pct * 100)}%"></i></span></span><span class="flecha" aria-hidden="true">›</span></button>${partes}</li>`;
     }).join("");
     const sin = t === "esp" ? E.temasSinMaterial(st) : [];
     return `<section class="bloque"><div class="bcab"><h2>${E.MATERIAS[t]}</h2><span>${v}.ª vuelta · ${Math.round(p.pctVuelta * 100)} %</span></div>
@@ -399,9 +508,10 @@ function vTemario(hoy) {
     </section>`;
   };
   return `<h1>Temario</h1><p class="sub">${esc(FUENTE)}</p>
-    <p class="nota">Toca un tema para ver sus partes. «Empezar aquí» coloca el plan en esa parte; «Marcar como visto» saca el tema de la 1.ª vuelta. Con «Subir PDF» añades material y la vuelta se recalcula.</p>
+    <details class="ayuda"><summary>¿Cómo funciona?</summary><p class="nota">Toca un tema para ver sus partes. «Empezar aquí» coloca el plan en esa parte; «Marcar como visto» saca el tema de la 1.ª vuelta. Con «Subir PDF» añades material y la vuelta se recalcula.</p></details>
+    ${segmentos("segTem", seg, ["leg", "esp"].map(t => [t, `${E.MATERIAS[t]} · ${Math.round(pr[t].pctVuelta * 100)} %`]))}
     ${ui.subiendo ? `<div class="aviso">${esc(ui.subiendo)}</div>` : ""}
-    ${bloque("leg")}${bloque("esp")}`;
+    ${bloque(seg)}`;
 }
 const botonSubir = (t, n) => `<label class="btn peque subir">Subir PDF<input type="file" accept="application/pdf" hidden data-subir="${t}${n}"></label>`;
 
@@ -465,14 +575,15 @@ function vProgreso(hoy, res) {
   })() : `<div class="tarjeta"><p>Pon la fecha del examen en <button class="enlace" data-a="ajustes">Ajustes</button> para saber con cuántas vueltas llegas.</p></div>`;
   const vueltas = prev.map((f, i) => `<li><b>${i + 1}.ª vuelta</b><span>${f ? E.fechaLarga(f) : "—"}</span></li>`).join("");
   // Gráfica de puntos acumulados.
-  const graf = grafica(res.hist.map(x => x.acum));
+  const graf = grafica(res.hist);
   // Calendario de las últimas 8 semanas.
   const l0 = E.lunes(st.inicio), desde = E.sumaDias(E.lunes(hoy), -49) > l0 ? E.sumaDias(E.lunes(hoy), -49) : l0;
   let cal = "";
   for (let f = desde; f <= E.sumaDias(E.lunes(hoy), 6); f = E.sumaDias(f, 1)) {
     const x = res.hist.find(z => z.fecha === f);
     const cls = f < st.inicio ? "fuera" : f >= hoy ? (f === hoy ? "hoy" : "fut") : x.tipo === "libre" ? "libre" : x.p > 0 ? "pos" : x.p < 0 ? "neg" : "cero";
-    cal += `<i class="${cls}" title="${f}"></i>`;
+    const est = {pos: "+1", neg: "−1", cero: "0"}[cls] || "";
+    cal += cls === "fuera" || cls === "fut" ? `<i class="${cls}"></i>` : `<button class="${cls === "libre" ? "descanso" : cls}" data-a="verDia" data-f="${f}" aria-label="${E.fechaLarga(f)}: ${est || (cls === "hoy" ? "hoy" : "día libre")}">${est || (cls === "hoy" ? "hoy" : "")}</button>`;
   }
   const obj = E.listaObjetivos(st).filter(o => E.activoEn(o, hoy)).map(({t, i}) => `<li><span>${esc(i === E.I_ESTUDIO ? "Estudio del día / clase" : t)}</span><span class="barra"><i style="width:${Math.round(res.cumple[i] * 100)}%"></i></span><b>${Math.round(res.cumple[i] * 100)} %</b></li>`).join("");
   const rg = E.rango(res.total);
@@ -482,6 +593,7 @@ function vProgreso(hoy, res) {
   return `<h1>Progreso</h1>${rangoHTML}
     <div class="kpis"><div><b class="${res.total > 0 ? "pos" : res.total < 0 ? "neg" : ""}">${res.total > 0 ? "+" : ""}${res.total}</b><span>Puntos</span></div>
       <div><b>${res.racha}</b><span>Racha de +1</span></div><div><b>${res.mejor}</b><span>Mejor racha</span></div></div>
+    ${tarjetaMemoria(hoy)}
     <div class="tarjeta"><h3>Vuelta al temario</h3>
       ${prev[0] ? `<p class="grande">Terminas la 1.ª vuelta el <b>${E.fechaLarga(prev[0])}</b>${semanas ? ` (en ${semanas} semanas)` : ""}.</p>` : ""}
       ${retraso}
@@ -493,10 +605,10 @@ function vProgreso(hoy, res) {
     ${examen}
     <div class="tarjeta"><h3>Puntos acumulados</h3>${graf}</div>
     <div class="tarjeta"><h3>${E.difDias(desde, E.lunes(hoy)) >= 49 ? "Últimas 8 semanas" : "Calendario"}</h3><div class="cal">${E.DIAS_CORTO.map(x => `<b>${x}</b>`).join("")}${cal}</div>
-      <p class="leyenda"><i class="pos"></i>+1 <i class="cero"></i>0 <i class="neg"></i>−1 <i class="libre"></i>libre</p></div>
+      <p class="leyenda"><i class="descanso"></i>Día libre · toca un día para verlo</p></div>
     <div class="tarjeta"><h3>Cumplimiento de cada objetivo</h3><ul class="cumple">${obj}</ul></div>
-    <div class="tarjeta"><h3>Historial de cambios del plan</h3><ul class="historial">${[...CAMBIOS, ...st.cambios].slice().reverse().map(c =>
-      `<li><small>${E.fechaLarga(c.fecha, false)}</small> ${esc(c.texto)}${c.antes && c.despues && c.antes !== c.despues ? ` <span class="nota">1.ª vuelta: ${E.fechaLarga(c.antes, false)} → ${E.fechaLarga(c.despues, false)}</span>` : ""}</li>`).join("")}</ul></div>`;
+    <details class="tarjeta"><summary>Historial de cambios del plan</summary><ul class="historial">${[...CAMBIOS, ...st.cambios].slice().reverse().map(c =>
+      `<li><small>${E.fechaLarga(c.fecha, false)}</small> ${esc(c.texto)}${c.antes && c.despues && c.antes !== c.despues ? ` <span class="nota">1.ª vuelta: ${E.fechaLarga(c.antes, false)} → ${E.fechaLarga(c.despues, false)}</span>` : ""}</li>`).join("")}</ul></details>`;
 }
 function ritmoReal() {
   const c = E.calibracion(st);
@@ -509,12 +621,25 @@ function ritmoReal() {
   return `<div class="tarjeta"><h3>Tu ritmo real</h3><ul class="vueltas sinlinea">${txt("leg")}${txt("esp")}</ul>
     <p class="nota">Las vueltas se recalculan con estos ritmos: cuanto más apuntes, más se ajustan.</p></div>`;
 }
-function grafica(v) {
+// Puntos día a día: línea con el valor final a la vista; al tocarla o pasar por encima, el día y su valor.
+function grafica(hist) {
+  const v = hist.map(x => x.acum);
   if (v.length < 2) return `<p class="nota">La gráfica aparece cuando lleves un par de días.</p>`;
   const W = 320, H = 110, min = Math.min(0, ...v), max = Math.max(1, ...v);
   const x = i => (i / (v.length - 1)) * W, y = n => H - 8 - ((n - min) / (max - min)) * (H - 16);
   const d = v.map((n, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(n).toFixed(1)}`).join("");
-  return `<svg class="graf" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" class="cero"/><path d="${d}"/></svg>`;
+  const u = v.length - 1, sg = n => (n > 0 ? "+" : "") + n;
+  return `<div class="graf-caja" data-graf="${esc(JSON.stringify(hist.map((h, i) => [E.fechaLarga(h.fecha, false), sg(v[i]), +(y(v[i]) / H * 100).toFixed(1)])))}">
+    <div class="graf-lienzo"><svg class="graf" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="De ${sg(v[0])} a ${sg(v[u])} puntos"><path class="area" d="${d}L${W},${y(min)}L0,${y(min)}Z"/><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" class="cero"/><path class="linea" pathLength="1" d="${d}"/></svg>
+    <i class="graf-punto" style="left:100%;top:${y(v[u]) / H * 100}%"></i></div><output class="graf-val">${sg(v[u])} · ${E.fechaLarga(hist[u].fecha, false)}</output></div>
+    <div class="graf-eje"><span>${E.fechaLarga(hist[0].fecha, false)}</span><span>${E.fechaLarga(hist[u].fecha, false)}</span></div>`;
+}
+function enlazarGrafica() {
+  const c = document.querySelector("[data-graf]"); if (!c) return;
+  const ps = JSON.parse(c.dataset.graf), pt = c.querySelector(".graf-punto"), out = c.querySelector("output");
+  const pon = i => { const q = ps[i]; pt.style.left = i / (ps.length - 1) * 100 + "%"; pt.style.top = q[2] + "%"; out.textContent = `${q[1]} · ${q[0]}`; };
+  c.onpointermove = c.onpointerdown = e => { const b = c.getBoundingClientRect(); pon(Math.max(0, Math.min(ps.length - 1, Math.round((e.clientX - b.left) / b.width * (ps.length - 1))))); };
+  c.onpointerleave = () => pon(ps.length - 1);
 }
 
 /* ---------- Convocatorias ---------- */
@@ -525,13 +650,18 @@ async function cargarConv() {
   convCargando = true;
   try {
     const r = await fetch("data/convocatorias.json?t=" + Math.floor(Date.now() / 600000), {cache: "no-cache"});
-    if (r.ok) conv = await r.json();
+    if (r.ok) { conv = await r.json(); if (ui.vista === "convocatorias") ui.marcarLeidas = true; }
   } catch (e) {}
   convCargando = false;
   pintar();
 }
 
 const ANDALUCIA = /almer[ií]a|c[aá]diz|c[oó]rdoba|granada|huelva|ja[eé]n|m[aá]laga|sevilla/i;
+// Lo nuevo de cada apartado de Plazas. Solo se da por visto el apartado que se abre.
+function novPorApartado(leidas) {
+  const n = l => l.filter(x => esNueva(x, leidas)).length;
+  return conv ? {mias: n(conv.mias.flatMap(misNovedades)), sevilla: n(conv.sevilla || []), espana: n(conv.espana.filter(espanaAviso))} : {mias: 0, sevilla: 0, espana: 0};
+}
 function novedadesSinVer() {
   if (!conv) return 0;
   return todasNovedades().filter(x => esNueva(x)).length;
@@ -543,13 +673,16 @@ function badgeConv() {
 }
 function vConvocatorias(hoy) {
   if (!conv) { cargarConv(); return `<h1>Convocatorias</h1><div class="vacio"><p>Cargando…</p></div>`; }
+  const seg = ui.segConv || "mias";
   // Lo nuevo se resalta en esta visita (con lo visto antes de entrar) y queda marcado como visto para la próxima.
   const leidasAntes = ui.convLeidasAntes || st.convLeidas || {};
   const nueva = x => esNueva(x, leidasAntes);
   if (ui.marcarLeidas) {
     ui.marcarLeidas = false;
-    const nuevas = todasNovedades().filter(x => esNueva(x));
-    if (nuevas.length || st.convVisto !== hoy) setTimeout(() => guardar({convVisto: hoy, ...(nuevas.length ? {convLeidas: Object.fromEntries(nuevas.map(x => [claveNov(x), hoy]))} : {})}), 0);
+    const nuevas = (seg === "mias" ? conv.mias.flatMap(misNovedades) : seg === "sevilla" ? conv.sevilla || [] : conv.espana.filter(espanaAviso)).filter(x => esNueva(x));
+    // convVisto es solo la fecha desde la que se miran novedades y ya no avanza: si avanzara, lo publicado con fecha
+    // anterior y encontrado después de entrar no avisaría nunca.
+    if (nuevas.length || !st.convVisto) setTimeout(() => guardar({...(st.convVisto ? {} : {convVisto: baseNov()}), ...(nuevas.length ? {convLeidas: Object.fromEntries(nuevas.map(x => [claveNov(x), hoy]))} : {})}), 0);
   }
   const fecha = f => f ? E.fechaLarga(f, false) + (f.slice(0, 4) !== String(new Date().getFullYear()) ? "" : "") : "pendiente";
   const mias = conv.mias.map(c => {
@@ -589,19 +722,20 @@ function vConvocatorias(hoy) {
       <div class="enlaces"><a href="${esc(c.url)}" target="_blank" rel="noopener">Anuncio en el ${c.fuente === "BOJA" ? "BOJA" : "BOE"}</a>${c.pdf ? `<a href="${esc(c.pdf)}" target="_blank" rel="noopener">PDF</a>` : ""}</div></div>`;
   }).join("") || `<div class="vacio"><p>No hay convocatorias con este filtro.</p></div>`;
   const abiertas = conv.espana.filter(c => c.fin && c.fin >= hoy).length;
-  return `<h1>Convocatorias</h1><p class="sub">Se revisan dos veces al día, por la mañana y por la tarde: BOE, BOJA, BOP de Sevilla, boletines autonómicos y provinciales de toda España, tablones de las sedes y páginas oficiales. Última revisión con cambios: ${E.fechaLarga(conv.actualizado.slice(0, 10), false)}.</p>
+  return `<h1>Convocatorias</h1><p class="sub">Se revisan cada hora: BOE, BOJA, BOP de Sevilla, boletines autonómicos y provinciales de toda España, tablones de las sedes y páginas oficiales. Última revisión con cambios: ${E.fechaLarga(conv.actualizado.slice(0, 10), false)}.</p>
     ${(conv.fallos || []).length ? `<div class="aviso">⚠️ En la última revisión no se pudo leer: ${esc(conv.fallos.join(", "))}. Se vuelve a intentar en la siguiente y no se pierde nada de esos días.</div>` : ""}
-    <section class="bloque"><div class="bcab"><h2>Mis convocatorias</h2></div>${mias}</section>
-    <section class="bloque"><div class="bcab"><h2>Radar de Sevilla (BOP y Ayuntamiento)</h2><span>toda la provincia</span></div>
-      <p class="nota">Todo lo de bomberos por turno libre que sale en el Boletín de la Provincia de Sevilla (bases, listas, tribunales, exámenes), revisado cada mañana. Lo nuevo sale también en Hoy.</p>
+    ${(() => { const n = novPorApartado(); return segmentos("segConv", seg, [["mias", "Las mías", n.mias], ["sevilla", "Sevilla", n.sevilla], ["espana", "España", n.espana]]); })()}
+    ${seg === "mias" ? `<section class="bloque"><div class="bcab"><h2>Mis convocatorias</h2></div>${mias}</section>` : ""}
+    ${seg === "sevilla" ? `<section class="bloque"><div class="bcab"><h2>Radar de Sevilla (BOP y Ayuntamiento)</h2><span>toda la provincia</span></div>
+      <p class="nota">Todo lo de bomberos por turno libre que sale en el Boletín de la Provincia de Sevilla (bases, listas, tribunales, exámenes), revisado cada hora. Lo nuevo sale también en Hoy.</p>
       ${(conv.sevilla || []).length ? `<ul class="novedades radar">${conv.sevilla.slice(0, 25).map(x => `<li class="${nueva(x) ? "nueva" : ""}"><small>${E.fechaLarga(x.fecha, false)} · ${esc(x.org || "Sevilla")} · <b>${esc(x.tipo)}</b></small><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.titulo)}</a></li>`).join("")}</ul>`
         : `<div class="vacio"><p>Nada de bomberos en el BOP de Sevilla por ahora.</p></div>`}
       ${conv.sevilla_ok === false ? `<p class="nota">La primera revisión completa del BOP de Sevilla se hace en la próxima actualización de la mañana.</p>` : ""}
-    </section>
-    <section class="bloque"><div class="bcab"><h2>Convocatorias España</h2><span>${abiertas} con plazo abierto</span></div>
+    </section>` : ""}
+    ${seg === "espana" ? `<section class="bloque"><div class="bcab"><h2>Convocatorias España</h2><span>${abiertas} con plazo abierto</span></div>
       <p class="nota">Bombero/a por turno libre (oposición o concurso-oposición), sin promoción interna ni movilidad, del último año. Primero las de plazo de instancias abierto, después las que ya tienen bases y aún no plazo. Fuentes: BOE (toda España, cuando se abre el plazo) y BOJA (bases de Andalucía en cuanto se publican).</p>
       <div class="filtros">${[["todas", "Todas"], ["abiertas", "Plazo abierto"], ["bases", "Bases publicadas"], ["andalucia", "Andalucía"]].map(([k, t]) => `<button class="${f === k ? "on" : ""}" data-a="filtroConv" data-f="${k}">${t}</button>`).join("")}</div>
-      ${espana}</section>`;
+      ${espana}</section>` : ""}`;
 }
 
 /* ---------- Ajustes ---------- */
@@ -1144,6 +1278,7 @@ function enlazar() {
     const rec = st.dias[fecha] || {};
     const valor = !(rec.c && rec.c[i]);
     if (navigator.vibrate && valor) navigator.vibrate(12);
+    ui.marcado = valor ? i : null;
     const d = i === E.I_ESTUDIO && valor ? E.dia(st, hoy, fecha) : null;
     const parche = E.marcar(st, hoy, fecha, i, valor);
     if (i === 4) parche.dias[fecha].cal = valor ? ((st.calle && st.calle.sel) || []) : null;
@@ -1155,15 +1290,22 @@ function enlazar() {
     const a = b.dataset.a, base = ui.fecha || hoy;
     if (a === "editObj") { abrirObjetivo(+b.dataset.i); return; }
     if (a === "nuevoObj") { abrirObjetivo(null); return; }
-    if (a === "diaMenos") { ui.fecha = E.sumaDias(base, -1); pintar(); }
-    else if (a === "diaMas") { ui.fecha = E.sumaDias(base, 1); pintar(); }
-    else if (a === "diaHoy") { ui.fecha = null; pintar(); }
-    else if (a === "semMenos") { ui.semana = E.sumaDias(ui.semana || E.lunes(hoy), -7); pintar(); }
-    else if (a === "semMas") { ui.semana = E.sumaDias(ui.semana || E.lunes(hoy), 7); pintar(); }
+    if (a === "diaMenos") { ui.fecha = E.sumaDias(base, -1); pintar(); entrar(-1); }
+    else if (a === "diaMas") { ui.fecha = E.sumaDias(base, 1); pintar(); entrar(1); }
+    else if (a === "diaHoy") { ui.fecha = null; pintar(); entrar(0); }
+    else if (a === "irObj") {
+      const li = document.querySelector(`[data-obj="${b.dataset.i}"]`);
+      if (li) { li.scrollIntoView({behavior: quieto() ? "auto" : "smooth", block: "center"}); li.classList.add("senalado"); setTimeout(() => li.classList.remove("senalado"), 1600); }
+    }
+    else if (a === "repasar") abrirRepaso(b.dataset.id);
+    else if (a === "segTem") { ui.segTem = b.dataset.k; pintar(); entrar(0); }
+    else if (a === "segConv") { ui.segConv = b.dataset.k; ui.marcarLeidas = true; pintar(); entrar(0); }
+    else if (a === "semMenos") { ui.semana = E.sumaDias(ui.semana || E.lunes(hoy), -7); pintar(); entrar(-1); }
+    else if (a === "semMas") { ui.semana = E.sumaDias(ui.semana || E.lunes(hoy), 7); pintar(); entrar(1); }
     else if (a === "editSemana") abrirSemana(b.dataset.m);
     else if (a === "semanaSig") abrirSemana(E.lunes(E.sumaDias(hoy, 1)));
     else if (a === "verDia") { ui.fecha = b.dataset.f === hoy ? null : b.dataset.f; ir("hoy"); }
-    else if (a === "abrirTema") { ui.abierto[b.dataset.k] = !ui.abierto[b.dataset.k]; pintar(); }
+    else if (a === "abrirTema") { const k = b.dataset.k; ui.abierto[k] = !ui.abierto[k]; ui.recien = ui.abierto[k] ? k : null; pintar(); }
     else if (a === "irA") {
       if (confirm("¿Empezar el plan por esta parte? Todo lo anterior de esta vuelta cuenta como estudiado.")) guardar(E.irA(st, hoy, b.dataset.t, b.dataset.id));
     } else if (a === "tiempoReal") {
@@ -1224,6 +1366,7 @@ function enlazar() {
   document.querySelectorAll("[data-tema]").forEach(b => b.onclick = () => { ponerTema(b.dataset.tema); pintar(); });
   document.querySelectorAll("input[name=ritmo]").forEach(r => r.onchange = () => guardar({ritmo: r.value}));
   const ex = $("#examen"); if (ex) ex.onchange = () => guardar({examen: ex.value || null});
+  enlazarGrafica();
   const cu = $("#calleUrl"); if (cu) cu.onchange = () => guardar({callejeroUrl: cu.value.trim()});
   const td = $("#tiempoDia"); if (td) td.onchange = () => { const f = ui.fecha || hoy; guardar({dias: {[f]: {...(st.dias[f] || {}), h: td.value ? +td.value : null}}}); };
   document.querySelectorAll("[data-subir]").forEach(inp => inp.onchange = () => { if (inp.files[0]) subirPdf(inp.dataset.subir, inp.files[0]); });
@@ -1233,9 +1376,13 @@ function ir(v) {
     // Lo nuevo se resalta en esta visita; la próxima vez ya cuenta como visto.
     ui.convLeidasAntes = {...(st.convLeidas || {})};
     ui.marcarLeidas = true;
-    conv = null;
+    const n = novPorApartado(); // se abre por donde hay algo nuevo
+    ui.segConv = n.mias ? "mias" : n.sevilla ? "sevilla" : n.espana ? "espana" : "mias";
+    cargarConv();
   }
+  const antes = ORDEN.indexOf(ui.vista), ahora = ORDEN.indexOf(v);
   ui.vista = v; if (v !== "semana") ui.semana = null; pintar(); window.scrollTo(0, 0);
+  entrar(Math.sign(ahora - antes));
 }
 document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => { if (b.dataset.v === "hoy") ui.fecha = null; ir(b.dataset.v); });
 $("#btnAjustes").onclick = () => ir("ajustes");

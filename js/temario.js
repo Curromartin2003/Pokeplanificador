@@ -231,6 +231,7 @@ export const CAMBIOS = [
   {id: "c6", fecha: "2026-11-04", texto: "Niveles con recompensas: toca tu nivel (arriba a la derecha) para ver los siguientes y lo que ganas en cada uno."},
   {id: "c5", fecha: "2026-11-03", texto: "Los puntos empiezan en 7. En Temario verás lo que tardas en cada tema. Nueva pestaña «Convocatorias»."},
   {id: "c4", fecha: "2026-11-03", texto: "Solo lo que pide el decreto y solo lo subrayado: fuera las partes de las leyes que no entran y menos tiempo en todo. Al marcar el estudio, apunta cuánto has tardado y las vueltas se ajustan a tu ritmo real."},
+  {id: "c20261223", fecha: "2026-12-23", texto: "Nuevo «Repaso de memoria» en Hoy: lo que terminas vuelve a salir al día siguiente, a los 3, 7, 16 días… para que no se te olvide. No cambia tus puntos ni tu plan. En Progreso ves qué tienes sólido y qué flojea."},
 ];
 
 // Lo que me contaste por el chat: cada bloque se aplica una sola vez al abrir la app (no hace falta tocar nada).

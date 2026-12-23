@@ -91,7 +91,7 @@ export function estadoNuevo(hoy) {
 export const completar = s => {
   const b = estadoNuevo(s && s.inicio || hoyLocal());
   const o = {...b, ...(s || {})};
-  for (const k of ["semanas", "dias", "manual", "materiales", "titulos", "leidos", "fuera", "calle", "premios", "parque", "marcas", "tiemposManual", "convLeidas", "novedadesApp"]) o[k] = {...((s && s[k]) || {})};
+  for (const k of ["semanas", "dias", "manual", "materiales", "titulos", "leidos", "fuera", "calle", "premios", "parque", "marcas", "tiemposManual", "convLeidas", "novedadesApp", "repasos"]) o[k] = {...((s && s[k]) || {})};
   o.cambios = Array.isArray(s && s.cambios) ? s.cambios : [];
   return o;
 };
@@ -621,6 +621,54 @@ export function fijarBase(st, hoy) {
 }
 
 // Rangos de bombero según los puntos.
+/* ---------- repaso espaciado ---------- */
+// Lo terminado de la 1.ª vuelta vuelve a salir justo antes de que se olvide: al día siguiente y luego cada vez más tarde
+// si se recuerda. No cuenta para los puntos ni cambia el plan. st.repasos = {idTrozo: {n: escalón, f: próximo día,
+// u: último repaso, r: 0 costó | 1 regular | 2 lo sé, nota: lo que falló}}.
+export const ESCALONES = [1, 3, 7, 16, 35, 75];
+export const REPASOS_DIA = 3, MIN_REPASO = 5;
+// Día en que se terminó cada trozo (null si se dio por hecho a mano y no se sabe cuándo).
+function terminados(st, hoy) {
+  const h = {...st.manual}, out = {};
+  for (const [id, x] of Object.entries(h)) if (x >= 1 - EPS) out[id] = null;
+  for (const f of Object.keys(st.dias).sort()) {
+    const r = st.dias[f];
+    if (f < st.inicio || f > hoy || !r) continue;
+    for (const [id, fr] of (r.s && r.s.items) || []) {
+      h[id] = (h[id] || 0) + fr;
+      if (h[id] >= 1 - EPS && !(id in out)) out[id] = f;
+    }
+    // Lo apuntado con el temporizador libre va en los ajustes a mano, pero su sesión sí tiene día.
+    for (const s of sesionesDe(r)) for (const id of (s.estudiado && s.estudiado.ids) || []) if (id in out && !out[id]) out[id] = f;
+  }
+  return out;
+}
+export function repasos(st, hoy) {
+  const fin = terminados(st, hoy), todos = [];
+  for (const t of ["leg", "esp"]) for (const c of cola(st, t).items) {
+    if (c.v !== 1 || !(c.id in fin)) continue;
+    const r = st.repasos[c.id] || null, hechoEl = fin[c.id];
+    const toca = r && r.f ? r.f : hechoEl ? sumaDias(hechoEl, ESCALONES[0]) : hoy;
+    const nivel = !r ? "nueva" : r.r === 0 ? "floja" : r.n >= 3 ? "solida" : "marcha";
+    todos.push({...c, rep: r, hechoEl, toca, nivel, grupo: r ? 0 : hechoEl ? 1 : 2});
+  }
+  // Primero lo ya repasado que vence, después lo recién estudiado y al final lo que se dio por visto sin fecha.
+  const pend = todos.filter(x => x.toca <= hoy && !(x.rep && x.rep.u === hoy))
+    .sort((a, b) => a.grupo - b.grupo || a.toca.localeCompare(b.toca));
+  const hechosHoy = todos.filter(x => x.rep && x.rep.u === hoy).length;
+  return {todos, pend, hechosHoy, hoy: pend.slice(0, Math.max(0, REPASOS_DIA - hechosHoy))};
+}
+// Escalón y días hasta el próximo repaso según cómo haya ido (0 costó, 1 regular, 2 lo sé).
+export function siguienteRepaso(rep, r) {
+  const n0 = rep ? rep.n : 0;
+  const n = r === 0 ? 0 : r === 1 ? Math.max(1, n0) : Math.min(ESCALONES.length - 1, Math.max(2, n0 + 1));
+  return {n, dias: ESCALONES[n]};
+}
+export function repasar(st, hoy, id, r, nota = "") {
+  const {n, dias: d} = siguienteRepaso(st.repasos[id], r);
+  return {repasos: {[id]: {n, f: sumaDias(hoy, d), u: hoy, r, nota: String(nota || "").trim().slice(0, 200)}}};
+}
+
 // Rangos de bombero según los puntos, cada uno con su recompensa (la cumples tú; en la app la marcas como cumplida).
 export const RANGOS = [
   {min: -Infinity, nombre: "Opositor tieso", icono: "🥲", premio: null},

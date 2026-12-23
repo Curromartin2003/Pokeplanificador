@@ -40,6 +40,15 @@ Pokecallejero (repo `Pokecallejero-oficial`), con el mismo proyecto de Firebase 
   tema (parte del temporizador, lo apuntado con el temporizador libre; el resto, entre los `s.items` del día o a la materia
   del día). `tiemposTema` → Temario («Terminado en N min de estudio»); `repartoMinutos` → Mi parque (legislación,
   específico, callejero; total y esta semana).
+- Repaso de memoria (repaso espaciado): `repasos(st, hoy)`, `repasar`, `siguienteRepaso` (engine.js). Cada parte terminada de la
+  1.ª vuelta sale al día siguiente y luego según `ESCALONES` (1, 3, 7, 16, 35, 75 días): costó → mañana, regular → mismo escalón
+  (mín. 3 días), lo sé → sube (mín. 7). Máx. `REPASOS_DIA` al día; NO cuenta para puntos ni toca el plan. Se guarda en
+  `repasos: {idTrozo: {n, f, u, r, nota}}`. Tarjeta en Hoy, aviso por tema en Temario y «Tu memoria» en Progreso.
+- Transiciones: `entrar(dir)` anima `#vista` (clase `.entra`) SOLO al navegar; `pintar()` la quita para que un repintado por
+  datos no la repita. Pestaña activa = gota `.tabs::before` (variable `--i`). `segmentos()` = selector de apartados (Temario
+  `ui.segTem`, Plazas `ui.segConv`). Todo respeta `prefers-reduced-motion`.
+- Plazas: abrir un apartado solo da por visto ese apartado. `convVisto` es una fecha base fija: NO avanzarla (lo publicado con
+  fecha anterior y encontrado tarde dejaría de avisar).
 - Convocatorias: `data/convocatorias.json` lo genera `scripts/convocatorias.py` (solo stdlib) cada mañana con
   `.github/workflows/convocatorias.yml`: España = BOJA (bases de entidades locales andaluzas, anuncio a anuncio desde
   `boja_ultimo`) + BOE sección II.B (cuando se abre el plazo), bombero/a turno libre (oposición o concurso-oposición),
