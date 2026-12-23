@@ -252,20 +252,26 @@ function vHoy(hoy) {
     <select id="tiempoDia">${[["", `Normal (${E.textoMin(d.horasNormales)})`], ["0", "0 h (sin estudio)"], ["60", "1 h"], ["120", "2 h"], ["180", "3 h"]]
       .map(([v, t]) => `<option value="${v}" ${(d.horasCambiadas ? String(d.total) : "") === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
     ${d.horasCambiadas ? `<span class="nota">Cambiado solo este día.</span>` : ""}</div>`;
-  return nav + aviso + marcador + siguiente + (fecha === hoy ? tarjetaRepaso(hoy) : "") + `<ul class="objs">${items}</ul>` + botonLibre(fecha) + tiempo + manana(hoy, fecha);
+  return nav + aviso + marcador + siguiente + (fecha === hoy ? tarjetaTestsHoy(hoy) : "") + `<ul class="objs">${items}</ul>` + botonLibre(fecha) + tiempo + manana(hoy, fecha);
 }
 
 const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- repaso espaciado ---------- */
-function tarjetaRepaso(hoy) {
-  const r = E.repasos(st, hoy, E.cupoRepasos(st, hoy));
-  if (!r.todos.length) return "";
-  const n = r.hoy.length;
-  const mixto = E.tocaMixto(st, hoy) ? `<div class="repaso"><span class="rp-emo">📝</span><div><b>Test mixto de la semana</b><p>30 preguntas · 25 min · solo de los temas que ya has estudiado</p></div><button class="btn peque" data-a="apuntarTest">Apuntar</button></div>` : "";
-  if (!n) return mixto + (r.hechosHoy ? `<div class="repaso hecho"><span class="rp-emo">✅</span><div><b>Test de repaso de hoy hecho</b><p>${r.hechosHoy} ${r.hechosHoy === 1 ? "tema repasado" : "temas repasados"}. ${r.pend.length ? `<button class="enlace peque" data-a="repasar">Hacer otro más</button>` : "El siguiente, cuando toque."}</p></div></div>` : "");
-  return mixto + `<div class="repaso"><span class="rp-emo">📝</span><div><b>Test de repaso · ${n * E.MIN_TEST} min</b>
-    <p>10 preguntas de ${r.hoy.map(x => `T${x.n} ${esc(x.titulo)}`).join(" y 10 de ")}</p></div><button class="btn peque" data-a="repasar">Empezar</button></div>`;
+// Los test de hoy: cuántas preguntas, de qué tema y de qué tipo. Se hacen en la otra app y aquí se apunta el resultado.
+const TIPO_TXT = {oficial: "oficiales", generado: "generadas", mixto: "oficiales y generadas mezcladas"};
+function tarjetaTestsHoy(hoy) {
+  const l = E.testsDeHoy(st, hoy);
+  if (!l.length) return "";
+  const faltan = l.filter(x => !x.hecho), min = Math.round(faltan.reduce((a, x) => a + x.preg, 0) * E.MIN_PREGUNTA);
+  const cuando = {estudio: "Al acabar de estudiar", repaso: "Repaso", mixto: "Test de la semana"};
+  return `<div class="tests-hoy ${faltan.length ? "" : "hecho"}"><div class="th-cab"><b>📝 Tus test de hoy</b><span>${faltan.length ? `${min} min` : "¡Hechos!"}</span></div><ul>${l.map(x => {
+    const h = x.hecho, n = h ? h.ok + h.mal + h.bl : x.preg;
+    return `<li class="${h ? "ok" : ""}"><span class="th-n">${h ? "✓" : n}<small>${h ? "" : "preg."}</small></span>
+      <div><small>${cuando[x.clase]}</small><b>${x.k ? `<i class="th-m ${x.t}"></i>${x.t === "leg" ? "Leg." : "Esp."} ${x.n} · ${esc(x.titulo)}` : "Varios temas de los que ya has visto"}</b>
+      <span>${h ? `${Math.round(E.pctTest(h) * 100)} % de aciertos en ${n} preguntas` : cap(TIPO_TXT[x.tipo])}</span></div>
+      ${h ? "" : `<button class="btn peque ${x === faltan[0] ? "" : "sec"}" data-a="${x.k ? "repasar" : "apuntarTest"}" ${x.k ? `data-k="${x.k}" data-c="${x.clase}"` : ""}>Apuntar</button>`}</li>`;
+  }).join("")}</ul></div>`;
 }
 /* Resultado de un test hecho fuera de la app (oficiales, generados o mixtos). */
 const TIPOS_TEST = [["oficial", "Oficial"], ["generado", "Generado"], ["mixto", "Mixto"]];
@@ -306,7 +312,7 @@ function abrirTest(k) {
 function tarjetaTests(hoy) {
   const l = Object.values(st.tests).filter(Boolean);
   const boton = `<button class="btn peque" data-a="apuntarTest">📝 Apuntar test mixto</button>`;
-  if (!l.length) return `<div class="tarjeta"><h3>📝 Tus test</h3><p class="nota">Haz tus test fuera y apunta aquí el resultado: verás en qué temas fallas. Los de un solo tema se apuntan en Temario.</p>${boton}</div>`;
+  if (!l.length) return `<div class="tarjeta"><h3>📝 Tus test</h3><p class="nota">En Hoy te digo qué test hacer; apunta aquí el resultado: verás en qué temas fallas. Los de un solo tema se apuntan en Temario.</p>${boton}</div>`;
   const pct = a => { const s = a.reduce((q, x) => ({ok: q.ok + x.ok, mal: q.mal + x.mal, bl: q.bl + x.bl}), {ok: 0, mal: 0, bl: 0}); return Math.round(E.pctTest(s) * 100); };
   const mes = l.filter(x => x.f > E.sumaDias(hoy, -30)), porTema = {};
   for (const x of l) if (x.t) (porTema[x.t + x.n] = porTema[x.t + x.n] || []).push(x);
@@ -318,44 +324,47 @@ function tarjetaTests(hoy) {
     <div class="acciones">${boton}</div></div>`;
 }
 // Un test por tema, hecho fuera de la app. El resultado decide cuándo vuelve a salir.
-function abrirRepaso(id) {
+function abrirRepaso(id, k, clase) {
   const hoy = HOY(), r0 = E.repasos(st, hoy, E.cupoRepasos(st, hoy)), uno = id && r0.todos.find(x => x.id === id);
-  const cola = uno ? [{t: uno.t, n: uno.n, titulo: uno.titulo, partes: [uno, ...r0.pend.filter(x => x.t === uno.t && x.n === uno.n && x.id !== id)]}] : r0.hoy.length ? r0.hoy : r0.temas.slice(0, 1);
+  const fila = k && E.testsDeHoy(st, hoy).find(x => x.k === k && x.clase === clase);
+  const partesHoy = () => (E.dia(st, hoy, hoy).plan || []).filter(x => x.t === fila.t && x.n === fila.n);
+  const cola = fila ? [{...fila, partes: clase === "estudio" ? partesHoy() : (r0.temas.find(x => x.k === k) || {partes: []}).partes}] : uno ? [{t: uno.t, n: uno.n, titulo: uno.titulo, partes: [uno, ...r0.pend.filter(x => x.t === uno.t && x.n === uno.n && x.id !== id)]}] : r0.hoy.length ? r0.hoy : r0.temas.slice(0, 1);
   if (!cola.length) return;
   const box = $("#modal"), total = cola.length, res = [];
   let i = 0;
   box.hidden = false; box.dataset.cerrable = "1";
   const pon = html => {
     const h = box.querySelector(".hoja");
-    h.innerHTML = `<div class="hoja-cab"><h2>📝 Test de repaso</h2><button class="ico cerrar" data-m="cerrar" aria-label="Cerrar">✕</button></div><div class="rep-paso">${html}</div>`; h.scrollTop = 0;
+    h.innerHTML = `<div class="hoja-cab"><h2>📝 ${clase === "estudio" ? "Test del tema de hoy" : "Test de repaso"}</h2><button class="ico cerrar" data-m="cerrar" aria-label="Cerrar">✕</button></div><div class="rep-paso">${html}</div>`; h.scrollTop = 0;
     h.querySelectorAll("[data-m=cerrar]").forEach(b => b.onclick = () => { box.hidden = true; });
   };
   const pintarR = () => {
     if (i >= total) {
-      pon(`<div class="rep-fin"><div class="big">💪</div><h2>Repaso terminado</h2><p>${res.map(x => `Tema ${x.n}: <b>${x.p} %</b>`).join(" · ")}</p>
+      pon(`<div class="rep-fin"><div class="big">💪</div><h2>Apuntado</h2><p>${res.map(x => `Tema ${x.n}: <b>${x.p} %</b>`).join(" · ")}</p>
         <p class="nota">Con menos del 60 % el tema vuelve mañana. Cuanto mejor te salga, más tarda en volver.</p></div><div class="acciones"><button class="btn" data-m="cerrar">Hecho</button></div>`);
       return;
     }
     const x = cola[i], notas = [...new Set(x.partes.map(y => y.rep && y.rep.nota).filter(Boolean))];
-    const tipo = consejoTest(x.t, x.n), tx = {tipo, ok: 0, mal: 0, bl: 0};
+    const tipo = x.tipo || consejoTest(x.t, x.n), tx = {tipo, ok: 0, mal: 0, bl: 0};
     let nota = "";
     pon(`<div class="rep-prog" aria-label="Test ${i + 1} de ${total}">${cola.map((_, k) => `<i class="${k < i ? "ya" : k === i ? "aqui" : ""}"></i>`).join("")}</div>
       <span class="chip ${x.t}">${E.MATERIAS[x.t]} · Tema ${x.n}</span><h3 class="rep-tit">${esc(x.titulo)}</h3>
-      <p class="rep-orden">Haz <b>10 preguntas</b> de este tema (unos ${E.MIN_TEST} min). ${tipo === "oficial" ? "Mejor <b>oficiales</b>: ya tienes el tema entero." : "Mejor <b>generadas</b>, solo de lo que llevas visto: guarda las oficiales para cuando acabes el tema."}</p>
-      <details class="ayuda"><summary>Qué partes entran (${x.partes.length})</summary><ul class="rep-partes">${x.partes.map(y => `<li>${esc(y.nombre)}${y.ref ? ` <small>📄 ${esc(y.ref)}</small>` : ""}</li>`).join("")}</ul></details>
+      <p class="rep-orden">Haz <b>${x.preg || 10} preguntas</b> de este tema (unos ${Math.round((x.preg || 10) * E.MIN_PREGUNTA)} min). ${tipo === "oficial" ? "Mejor <b>oficiales</b>: ya tienes el tema entero." : "Mejor <b>generadas</b>, solo de lo que llevas visto: guarda las oficiales para cuando acabes el tema."}</p>
+      ${!x.partes.length ? "" : `<details class="ayuda"><summary>Qué partes entran (${x.partes.length})</summary><ul class="rep-partes">${x.partes.map(y => `<li>${esc(y.nombre)}${y.ref ? ` <small>📄 ${esc(y.ref)}</small>` : ""}</li>`).join("")}</ul></details>`}
       ${notas.length ? `<p class="rep-fallo"><b>La última vez fallaste en:</b> ${notas.map(esc).join(" · ")}</p>` : ""}${formTest(tx)}
       <label class="campo"><span>¿En qué has fallado? (te lo recuerdo la próxima vez)</span><input type="text" id="repNota" maxlength="200" placeholder="Ej.: confundo competencia estatal y autonómica"></label>
       <p class="test-res" id="testRes"></p><div class="acciones"><button class="btn" data-m="ok">Guardar resultado</button></div>`);
     const ok = box.querySelector("[data-m=ok]");
     enlazarFormTest(box, tx, () => {
-      const n = totalTest(tx), p = E.pctTest(tx), d = E.siguienteRepaso(x.partes[0].rep, E.notaTest(p)).dias;
+      const n = totalTest(tx), p = E.pctTest(tx), d = clase === "estudio" ? (p < 0.6 ? 1 : 3) : E.siguienteRepaso(x.partes[0] && x.partes[0].rep, E.notaTest(p)).dias;
       ok.disabled = !n;
       box.querySelector("#testRes").textContent = n ? `${Math.round(p * 100)} % de aciertos: vuelve ${d === 1 ? "mañana" : `en ${d} días`}` : "Escribe tus aciertos y fallos.";
     });
     box.querySelector("#repNota").oninput = e => { nota = e.target.value; };
     ok.onclick = () => {
       if (!totalTest(tx)) return;
-      guardar(E.apuntarTest(st, hoy, idTest(), {...tx, t: x.t, n: x.n}, x.partes.map(y => y.id), nota));
+      const dato = {...tx, t: x.t, n: x.n};
+      guardar(clase === "estudio" ? E.apuntarTestEstudio(st, hoy, idTest(), dato, nota) : E.apuntarTest(st, hoy, idTest(), dato, x.partes.map(y => y.id), nota));
       res.push({n: x.n, p: Math.round(E.pctTest(tx) * 100)}); i++; pintarR();
     };
   };
@@ -1344,7 +1353,7 @@ function enlazar() {
       const li = document.querySelector(`[data-obj="${b.dataset.i}"]`);
       if (li) { li.scrollIntoView({behavior: quieto() ? "auto" : "smooth", block: "center"}); li.classList.add("senalado"); setTimeout(() => li.classList.remove("senalado"), 1600); }
     }
-    else if (a === "repasar") abrirRepaso(b.dataset.id);
+    else if (a === "repasar") abrirRepaso(b.dataset.id, b.dataset.k, b.dataset.c);
     else if (a === "apuntarTest") abrirTest(b.dataset.k);
     else if (a === "segTem") { ui.segTem = b.dataset.k; pintar(); entrar(0); }
     else if (a === "segConv") { ui.segConv = b.dataset.k; ui.marcarLeidas = true; pintar(); entrar(0); }

@@ -90,7 +90,8 @@ try {
   ok(await p.evaluate(() => { const c = document.querySelector(".cal"), t = c.parentElement.getBoundingClientRect(); return [...c.children].every(x => x.getBoundingClientRect().right <= t.right); }), "el calendario cabe en su tarjeta");
   // Test de repaso: hacerlo fuera y apuntar el resultado; queda guardado con su próxima fecha y la nota.
   await p.click("nav [data-v=hoy]");
-  await p.click(".repaso [data-a=repasar]");
+  ok((await p.textContent(".tests-hoy")).includes("10preg."), "Hoy dice cuántas preguntas hacer y de qué tema");
+  await p.click(".tests-hoy [data-c=repaso]");
   await p.fill("#repNota", "plazo de 15 días");
   await p.fill("#modal [data-tn=ok]", "4"); await p.fill("#modal [data-tn=mal]", "6"); await p.click("#modal [data-m=ok]");
   await p.click("#modal .cerrar");

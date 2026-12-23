@@ -45,8 +45,10 @@ Pokecallejero (repo `Pokecallejero-oficial`), con el mismo proyecto de Firebase 
   `repasos(st, hoy, cupo)` agrupa por tema las partes terminadas de la 1.ª vuelta que tocan (un test de 10 preguntas por tema); salen
   al día siguiente y luego según `ESCALONES`. `apuntarTest` + `notaTest`: <60 % vuelve mañana, 60-79 % mismo escalón (mín. 3 días),
   ≥80 % sube (mín. 7). Se guarda en `repasos: {idTrozo: {n, f, u, r, nota}}`. NO cuenta para puntos ni toca el plan.
-  `cupoRepasos`: 1 test con Luis y en días de 1 h, 2 en los de 3 h (1 si toca mixto). Oficiales solo con el tema entero (`consejoTest`).
-  Test mixto semanal el día de estudio del fin de semana (`tocaMixto`); los temas flojos vuelven mañana (`temasFlojos`).
+  `testsDeHoy(st, hoy)` → tarjeta «Tus test de hoy» (nº de preguntas, tema y tipo; el usuario los hace en otra app): `estudio` al acabar,
+  del tema del día (10 en días de 1 h, 15 en los de 3 h; se guarda con `dia: true` y `apuntarTestEstudio`: vuelve en 3 días como mucho),
+  `repaso` (`cupoRepasos`: 1 con Luis y en días de 1 h, 2 en los de 3 h) y `mixto` (30, el día de estudio del fin de semana, `tocaMixto`;
+  sustituye al repaso; los temas flojos vuelven mañana, `temasFlojos`). Oficiales solo con el tema entero; si no, generadas.
 - Transiciones: `entrar(dir)` anima `#vista` (clase `.entra`) SOLO al navegar; `pintar()` la quita para que un repintado por
   datos no la repita. Pestaña activa = gota `.tabs::before` (variable `--i`). `segmentos()` = selector de apartados (Temario
   `ui.segTem`, Plazas `ui.segConv`). Todo respeta `prefers-reduced-motion`.

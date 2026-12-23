@@ -626,7 +626,7 @@ export function fijarBase(st, hoy) {
 // si se recuerda. No cuenta para los puntos ni cambia el plan. st.repasos = {idTrozo: {n: escalón, f: próximo día,
 // u: último repaso, r: 0 costó | 1 regular | 2 lo sé, nota: lo que falló}}.
 export const ESCALONES = [1, 3, 7, 16, 35, 75];
-export const REPASOS_DIA = 2, MIN_TEST = 8; // test al día (uno por tema) y minutos de cada uno (10 preguntas)
+export const REPASOS_DIA = 2; // test de repaso al día (uno por tema)
 // Día en que se terminó cada trozo (null si se dio por hecho a mano y no se sabe cuándo).
 function terminados(st, hoy) {
   const h = {...st.manual}, out = {};
@@ -643,10 +643,10 @@ function terminados(st, hoy) {
   }
   return out;
 }
-// Test de repaso según el tiempo del día: 1 con clase de Luis y en los días de 1 h, 2 en los de 3 h (1 si además toca el mixto).
+// Test de repaso según el tiempo del día: 1 con clase de Luis y en los días de 1 h, 2 en los de 3 h.
 export function cupoRepasos(st, hoy) {
   const d = dia(st, hoy, hoy);
-  return d.tipo === "libre" ? 0 : d.tipo === "luis" || d.total <= 60 || tocaMixto(st, hoy) ? 1 : REPASOS_DIA;
+  return d.tipo === "libre" ? 0 : d.tipo === "luis" || d.total <= 60 ? 1 : REPASOS_DIA;
 }
 export function repasos(st, hoy, cupo = REPASOS_DIA) {
   const fin = terminados(st, hoy), todos = [];
@@ -707,6 +707,55 @@ export function tocaMixto(st, hoy) {
   const l = lunes(hoy);
   if (Object.values(st.tests).some(x => x && !x.t && x.f >= l && x.f <= hoy)) return false;
   return temasEstudiados(st, hoy).length >= 2;
+}
+
+/* ---------- los test de hoy ---------- */
+// Qué test hacer hoy (los hace fuera): cuántas preguntas, de qué tema y de qué tipo, según el tiempo del día.
+//  - estudio: al acabar, del tema de hoy: 10 preguntas en días de 1 h, 15 en los de 3 h (10 si toca mixto).
+//  - repaso: 10 de cada tema anterior que toca repasar (cupoRepasos). Si toca mixto, el mixto hace de repaso.
+//  - mixto: 30 de varios temas, una vez por semana.
+export const MIN_PREGUNTA = 0.8;
+const temaEntero = (st, h, t, n) => { const cs = cola(st, t).items.filter(c => c.v === 1 && c.n === n); return cs.length > 0 && cs.every(c => hechoDe(h, c.id) >= 1 - EPS); };
+export function testsDeHoy(st, hoy) {
+  const d = dia(st, hoy, hoy);
+  if (d.tipo === "libre") return [];
+  const hechos = Object.values(st.tests).filter(x => x && x.f === hoy), out = [], h = hecho(st, hoy);
+  const titulo = (t, n) => (temas(st, t).find(x => x.n === n) || {}).titulo || "";
+  // Si toca (o ya se ha hecho hoy) el mixto, el resto del día va más ligero.
+  const mixto = hechos.find(x => !x.t), conMixto = !!mixto || tocaMixto(st, hoy);
+  let est = null;
+  const yaEst = hechos.find(x => x.dia);
+  if (yaEst) est = {t: yaEst.t, n: yaEst.n};
+  else if (d.tipo === "estudio" && d.minEst > 0) {
+    const por = {};
+    for (const x of d.plan || []) { const k = x.t + x.n; por[k] = por[k] || {t: x.t, n: x.n, m: 0}; por[k].m += x.mins; }
+    est = Object.values(por).sort((a, b) => b.m - a.m)[0] || null;
+    // Con «Me quedé aquí» el día puede no llevar plan: vale el tema donde se dejó la marca hoy.
+    if (!est) for (const [id, m] of Object.entries(st.marcas)) if (m && m.fecha === hoy) for (const t of ["leg", "esp"]) { const c = cola(st, t).porId.get(id); if (c) est = {t, n: c.n}; }
+  }
+  if (est) {
+    const h2 = {...h};
+    if (!d.hecho) for (const x of d.plan || []) h2[x.id] = (h2[x.id] || 0) + x.fr;
+    out.push({clase: "estudio", k: est.t + est.n, t: est.t, n: est.n, titulo: titulo(est.t, est.n), preg: d.total <= 60 || conMixto ? 10 : 15,
+      tipo: temaEntero(st, h2, est.t, est.n) ? "oficial" : "generado", hecho: yaEst || null});
+  }
+  const kEst = est && est.t + est.n, rep = new Map();
+  for (const x of hechos) if (x.t && !x.dia) rep.set(x.t + x.n, x);
+  for (const [k, x] of rep) out.push({clase: "repaso", k, t: x.t, n: x.n, titulo: titulo(x.t, x.n), preg: x.ok + x.mal + x.bl, tipo: x.tipo, hecho: x});
+  if (!conMixto) for (const x of repasos(st, hoy).temas.filter(x => x.k !== kEst && !rep.has(x.k)).slice(0, Math.max(0, cupoRepasos(st, hoy) - rep.size)))
+    out.push({clase: "repaso", k: x.k, t: x.t, n: x.n, titulo: x.titulo, preg: 10, tipo: temaEntero(st, h, x.t, x.n) ? "oficial" : "generado", hecho: null});
+  if (conMixto) out.push({clase: "mixto", preg: 30, tipo: "mixto", temas: temasEstudiados(st, hoy), hecho: mixto || null});
+  return out;
+}
+// Test recién estudiado: se acierta más por tenerlo fresco, así que lo de hoy vuelve en 3 días como mucho. Lo que ya
+// tocaba repasar de ese tema se puntúa normal.
+export function apuntarTestEstudio(st, hoy, idTest, x, nota = "") {
+  const rs = repasos(st, hoy).todos.filter(c => c.t === x.t && c.n === x.n);
+  const pend = rs.filter(c => c.toca <= hoy && c.hechoEl !== hoy), nuevas = rs.filter(c => c.hechoEl === hoy && !c.rep);
+  const out = apuntarTest(st, hoy, idTest, {...x, dia: true}, pend.map(c => c.id), nota), rep = {...(out.repasos || {})};
+  for (const c of nuevas) Object.assign(rep, repasar(st, hoy, c.id, Math.min(1, notaTest(pctTest(x))), nota).repasos);
+  if (Object.keys(rep).length) out.repasos = rep;
+  return out;
 }
 
 // Rangos de bombero según los puntos, cada uno con su recompensa (la cumples tú; en la app la marcas como cumplida).

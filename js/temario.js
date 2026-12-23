@@ -231,7 +231,7 @@ export const CAMBIOS = [
   {id: "c6", fecha: "2026-11-04", texto: "Niveles con recompensas: toca tu nivel (arriba a la derecha) para ver los siguientes y lo que ganas en cada uno."},
   {id: "c5", fecha: "2026-11-03", texto: "Los puntos empiezan en 7. En Temario verás lo que tardas en cada tema. Nueva pestaña «Convocatorias»."},
   {id: "c4", fecha: "2026-11-03", texto: "Solo lo que pide el decreto y solo lo subrayado: fuera las partes de las leyes que no entran y menos tiempo en todo. Al marcar el estudio, apunta cuánto has tardado y las vueltas se ajustan a tu ritmo real."},
-  {id: "c20261223", fecha: "2026-12-23", texto: "Nuevo «Test de repaso» en Hoy: 10 preguntas de los temas que ya has estudiado, que vuelven a los 3, 7, 16 días… según tus aciertos. El fin de semana, un test mixto. No cambia tus puntos ni tu plan. En Progreso ves en qué temas fallas."},
+  {id: "c20261223", fecha: "2026-12-23", texto: "Nuevo «Tus test de hoy»: cuántas preguntas hacer, de qué tema y si oficiales, generadas o mixtas. Al acabar de estudiar, del tema del día; de repaso, de lo anterior según tus aciertos; y uno mixto el fin de semana. Los haces en tu otra app y aquí apuntas el resultado. No cambia tus puntos ni tu plan."},
 ];
 
 // Lo que me contaste por el chat: cada bloque se aplica una sola vez al abrir la app (no hace falta tocar nada).

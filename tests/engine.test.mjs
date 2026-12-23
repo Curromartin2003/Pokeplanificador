@@ -414,11 +414,37 @@ test("test: el resultado decide cuándo vuelve y se guarda en cada parte", () =>
 test("repasos según el tiempo del día y test mixto el fin de semana de estudio", () => {
   const st0 = base(), its = [...E.cola(st0, "leg").items.slice(0, 1), ...E.cola(st0, "esp").items.slice(0, 1)];
   let st = aplicar(st0, {manual: Object.fromEntries(its.map(c => [c.id, 1]))});
-  assert.deepEqual(["2026-11-03", "2026-11-04", "2026-11-06", "2026-11-07", "2026-11-08"].map(f => E.cupoRepasos(st, f)), [2, 1, 1, 1, 0]);
+  assert.deepEqual(["2026-11-03", "2026-11-04", "2026-11-06", "2026-11-07", "2026-11-08"].map(f => E.cupoRepasos(st, f)), [2, 1, 1, 2, 0]);
   assert.equal(E.tocaMixto(st, "2026-11-06"), false); assert.equal(E.tocaMixto(st, "2026-11-08"), false);
   assert.equal(E.tocaMixto(st, "2026-11-07"), true);
   const p = E.temasFlojos(st, "2026-11-07", ["leg" + its[0].n]);
   assert.equal(p.repasos[its[0].id].f, "2026-11-08");
   st = E.completar({...st, ...E.apuntarTest(st, "2026-11-07", "m", {tipo: "oficial", ok: 20, mal: 10, bl: 0})});
   assert.equal(E.tocaMixto(st, "2026-11-07"), false);
+});
+
+test("los test de hoy: preguntas, tema y tipo según el día", () => {
+  const st0 = base(), L = E.cola(st0, "leg").items, ver = (st, f) => E.testsDeHoy(st, f).map(x => [x.clase, x.k || "", x.preg, x.tipo]);
+  assert.deepEqual(ver(st0, HOY), [["estudio", "leg1", 15, "generado"]], "3 h, tema a medias");
+  assert.deepEqual(ver(st0, "2026-11-08"), [], "día libre: nada");
+  assert.equal(E.testsDeHoy(st0, "2026-11-06")[0].preg, 10, "1 h: 10 preguntas");
+  // Tema 2 entero visto hace tiempo: sale de repaso con oficiales, y el día de Luis solo eso.
+  const st = aplicar(st0, {manual: Object.fromEntries(L.filter(c => c.v === 1 && c.n === 2).map(c => [c.id, 1]))});
+  assert.deepEqual(ver(st, HOY)[1], ["repaso", "leg2", 10, "oficial"]);
+  assert.deepEqual(ver(st, "2026-11-04"), [["repaso", "leg2", 10, "oficial"]]);
+  // Al apuntar el del estudio no se gasta el repaso, y lo estudiado hoy vuelve en 3 días como mucho.
+  const id = L[0].id, st2 = aplicar(st, {dias: {[HOY]: {s: {items: [[id, 1]]}}}});
+  const p = E.apuntarTestEstudio(st2, HOY, "a", {tipo: "generado", t: "leg", n: 1, ok: 15, mal: 0, bl: 0});
+  assert.equal(p.repasos[id].f, "2026-11-06");
+  const l = E.testsDeHoy(E.completar({...st2, ...p}), HOY);
+  assert.ok(l[0].hecho && l[0].clase === "estudio"); assert.equal(l[1].k, "leg2"); assert.equal(l[1].hecho, null);
+});
+
+test("el día del test mixto sustituye al repaso y sigue saliendo como hecho", () => {
+  const st0 = base(), ids = ["leg", "esp"].map(t => E.cola(st0, t).items[0].id), f = "2026-11-07";
+  let st = aplicar(st0, {manual: Object.fromEntries(ids.map(i => [i, 1]))});
+  assert.deepEqual(E.testsDeHoy(st, f).map(x => [x.clase, x.preg]), [["estudio", 10], ["mixto", 30]]);
+  st = E.completar({...st, ...E.apuntarTest(st, f, "m", {tipo: "mixto", ok: 20, mal: 10, bl: 0})});
+  const l = E.testsDeHoy(st, f);
+  assert.deepEqual(l.map(x => [x.clase, !!x.hecho]), [["estudio", false], ["mixto", true]]);
 });
