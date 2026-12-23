@@ -579,3 +579,12 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
 @keyframes velo { from { opacity: 0; } }
 @keyframes hoja { from { transform: translateY(40px); opacity: 0; } }
 @keyframes paso { from { opacity: 0; transform: translateX(18px); } }
+
+/* test hechos fuera de la app */
+.test-num { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; } .test-num span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; text-align: center; }
+.test-num input { width: 100%; font: inherit; font-size: 24px; font-weight: 700; text-align: center; padding: 10px 4px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.test-res { font-weight: 700; text-align: center; margin: 12px 0 0; } .rep-modo { margin: 14px 0 0; } .btn:disabled { opacity: .45; }
+.chips.flojos { max-height: 190px; overflow: auto; } .chips.flojos button { font-size: 13px; padding: 7px 12px; text-align: left; } .tarjeta h4 { margin: 16px 0 8px; font-size: 14px; }
+.repaso + .repaso { margin-top: -2px; }
+.rep-paso .rep-fallo + .segm, .rep-paso .rep-orden + .segm { margin-top: 12px; }
+.test-num input { appearance: textfield; -moz-appearance: textfield; } .test-num input::-webkit-inner-spin-button, .test-num input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

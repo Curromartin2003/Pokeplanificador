@@ -91,7 +91,7 @@ export function estadoNuevo(hoy) {
 export const completar = s => {
   const b = estadoNuevo(s && s.inicio || hoyLocal());
   const o = {...b, ...(s || {})};
-  for (const k of ["semanas", "dias", "manual", "materiales", "titulos", "leidos", "fuera", "calle", "premios", "parque", "marcas", "tiemposManual", "convLeidas", "novedadesApp", "repasos"]) o[k] = {...((s && s[k]) || {})};
+  for (const k of ["semanas", "dias", "manual", "materiales", "titulos", "leidos", "fuera", "calle", "premios", "parque", "marcas", "tiemposManual", "convLeidas", "novedadesApp", "repasos", "tests"]) o[k] = {...((s && s[k]) || {})};
   o.cambios = Array.isArray(s && s.cambios) ? s.cambios : [];
   return o;
 };
@@ -643,20 +643,26 @@ function terminados(st, hoy) {
   }
   return out;
 }
-export function repasos(st, hoy) {
+// Repasos según el tiempo del día: clase de Luis 1, días de 1 h 2, días de 3 h 3 (2 si además toca test mixto).
+export function cupoRepasos(st, hoy) {
+  const d = dia(st, hoy, hoy);
+  return d.tipo === "libre" ? 0 : d.tipo === "luis" ? 1 : d.total <= 60 || tocaMixto(st, hoy) ? 2 : REPASOS_DIA;
+}
+export function repasos(st, hoy, cupo = REPASOS_DIA) {
   const fin = terminados(st, hoy), todos = [];
   for (const t of ["leg", "esp"]) for (const c of cola(st, t).items) {
     if (c.v !== 1 || !(c.id in fin)) continue;
     const r = st.repasos[c.id] || null, hechoEl = fin[c.id];
     const toca = r && r.f ? r.f : hechoEl ? sumaDias(hechoEl, ESCALONES[0]) : hoy;
     const nivel = !r ? "nueva" : r.r === 0 ? "floja" : r.n >= 3 ? "solida" : "marcha";
-    todos.push({...c, rep: r, hechoEl, toca, nivel, grupo: r ? 0 : hechoEl ? 1 : 2});
+    // La primera vez (o si costó), recordar sin mirar; cuando ya está asentada, con test.
+    todos.push({...c, rep: r, hechoEl, toca, nivel, modo: nivel === "nueva" || nivel === "floja" ? "memoria" : "test", grupo: r ? 0 : hechoEl ? 1 : 2});
   }
   // Primero lo ya repasado que vence, después lo recién estudiado y al final lo que se dio por visto sin fecha.
   const pend = todos.filter(x => x.toca <= hoy && !(x.rep && x.rep.u === hoy))
     .sort((a, b) => a.grupo - b.grupo || a.toca.localeCompare(b.toca));
   const hechosHoy = todos.filter(x => x.rep && x.rep.u === hoy).length;
-  return {todos, pend, hechosHoy, hoy: pend.slice(0, Math.max(0, REPASOS_DIA - hechosHoy))};
+  return {todos, pend, hechosHoy, hoy: pend.slice(0, Math.max(0, cupo - hechosHoy))};
 }
 // Escalón y días hasta el próximo repaso según cómo haya ido (0 costó, 1 regular, 2 lo sé).
 export function siguienteRepaso(rep, r) {
@@ -667,6 +673,35 @@ export function siguienteRepaso(rep, r) {
 export function repasar(st, hoy, id, r, nota = "") {
   const {n, dias: d} = siguienteRepaso(st.repasos[id], r);
   return {repasos: {[id]: {n, f: sumaDias(hoy, d), u: hoy, r, nota: String(nota || "").trim().slice(0, 200)}}};
+}
+
+/* ---------- test hechos fuera de la app ---------- */
+// Aquí solo se apunta el resultado. st.tests = {id: {f, tipo: oficial|generado|mixto, t, n, ok, mal, bl}} (mixto: sin t ni n).
+export const pctTest = x => { const n = (x.ok || 0) + (x.mal || 0) + (x.bl || 0); return n ? (x.ok || 0) / n : 0; };
+// Menos del 60 % de aciertos: costó; del 60 al 79 %: regular; 80 % o más: lo sé.
+export const notaTest = p => (p >= 0.8 ? 2 : p >= 0.6 ? 1 : 0);
+export function apuntarTest(st, hoy, idTest, x, ids = [], nota = "") {
+  const r = notaTest(pctTest(x)), out = {tests: {[idTest]: {f: hoy, ...x}}}, rep = {};
+  for (const id of ids) Object.assign(rep, repasar(st, hoy, id, r, nota || (st.repasos[id] || {}).nota).repasos);
+  if (ids.length) out.repasos = rep;
+  return out;
+}
+// Temas flojos en un test mixto: la parte menos asentada de cada uno vuelve mañana.
+export function temasFlojos(st, hoy, claves) {
+  const todos = repasos(st, hoy).todos, rep = {};
+  for (const k of claves) {
+    const x = todos.filter(c => c.t + c.n === k).sort((a, b) => (a.rep ? a.rep.n : 0) - (b.rep ? b.rep.n : 0) || a.toca.localeCompare(b.toca))[0];
+    if (x) rep[x.id] = {n: 0, f: sumaDias(hoy, 1), u: (x.rep && x.rep.u) || sumaDias(hoy, -1), r: 0, nota: (x.rep && x.rep.nota) || ""};
+  }
+  return Object.keys(rep).length ? {repasos: rep} : {};
+}
+export const temasEstudiados = (st, hoy) => [...new Map(repasos(st, hoy).todos.map(c => [c.t + c.n, {k: c.t + c.n, t: c.t, n: c.n, titulo: c.titulo}])).values()];
+// Test mixto de la semana: el día de estudio del fin de semana, si aún no se ha hecho y hay al menos dos temas.
+export function tocaMixto(st, hoy) {
+  if (diaSemana(hoy) < 5 || dia(st, hoy, hoy).tipo === "libre") return false;
+  const l = lunes(hoy);
+  if (Object.values(st.tests).some(x => x && !x.t && x.f >= l && x.f <= hoy)) return false;
+  return temasEstudiados(st, hoy).length >= 2;
 }
 
 // Rangos de bombero según los puntos, cada uno con su recompensa (la cumples tú; en la app la marcas como cumplida).

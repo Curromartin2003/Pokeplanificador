@@ -99,6 +99,18 @@ try {
   ok(rp.length === 1 && rp[0].f === "2026-11-12" && rp[0].nota === "plazo de 15 días", "repaso: lo que cuesta vuelve mañana, con lo que fallaste");
   await p.click("nav [data-v=progreso]");
   ok((await p.textContent(".memoria")).includes("Fallaste en: plazo de 15 días"), "Progreso enseña tus puntos flojos");
+  await p.click(".mem-flojas [data-a=repasar]");
+  await p.click("#modal [data-modo=test]");
+  await p.fill("#modal [data-tn=ok]", "9"); await p.fill("#modal [data-tn=mal]", "1");
+  ok((await p.textContent("#testRes")).includes("90 % de aciertos: vuelve en 7 días"), "repaso con test: los aciertos deciden cuándo vuelve");
+  await p.click("#modal [data-m=ok]");
+  await p.click("#modal .cerrar");
+  ok((await p.textContent("#vista")).includes("Por tema, de peor a mejor"), "Progreso enseña los test por tema");
+  await p.click("[data-a=apuntarTest]");
+  await p.fill("#modal [data-tn=ok]", "20"); await p.fill("#modal [data-tn=mal]", "10");
+  await p.click("#modal [data-fl]");
+  await p.click("#modal [data-m=ok]");
+  ok((await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem("pp.estado")).tests).length)) === 2, "se guardan los test");
   await p.click("#btnAjustes");
   await p.fill("#examen", "2027-10-15");
   await p.dispatchEvent("#examen", "change");
