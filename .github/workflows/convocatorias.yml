@@ -47,5 +47,6 @@ jobs:
               git commit -q -m "Convocatorias: actualización $(date -u +"%Y-%m-%d %H:%M")"
               git pull --rebase -q origin main && git push -q origin HEAD:main && gh workflow run hosting.yml --ref main || echo "No se pudo publicar en esta vuelta"
             fi
-            [ "$vuelta" -lt 6 ] && sleep 3300
+            if [ "$vuelta" -lt 6 ]; then sleep 3300; fi
           done
+          exit 0
