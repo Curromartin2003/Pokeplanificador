@@ -378,7 +378,7 @@ test("repaso espaciado: sale al día siguiente, se aleja si se recuerda y vuelve
   st = aplicar(st, {dias: {[HOY]: {s: {items: [[id, 1]]}}}});
   assert.equal(E.repasos(st, HOY).pend.length, 0);
   const d1 = "2026-11-04";
-  assert.deepEqual(E.repasos(st, d1).hoy.map(x => x.id), [id]);
+  assert.deepEqual(E.repasos(st, d1).hoy.flatMap(x => x.partes.map(y => y.id)), [id]);
   const p = E.repasar(st, d1, id, 2);
   assert.equal(p.repasos[id].f, "2026-11-11");
   assert.equal(E.repasar(st, d1, id, 1).repasos[id].f, "2026-11-07");
@@ -390,24 +390,22 @@ test("repaso espaciado: sale al día siguiente, se aleja si se recuerda y vuelve
   assert.equal(E.repasos(E.completar({...st, ...q}), "2026-11-11").todos[0].nivel, "floja");
 });
 
-test("repaso: como mucho 3 al día y no cambia ni el plan ni los puntos", () => {
-  const st0 = base(), its = E.cola(st0, "leg").items.slice(0, 6);
+test("repaso: un test por tema, como mucho 2 al día, y no cambia ni el plan ni los puntos", () => {
+  const st0 = base(), q = E.cola(st0, "leg").items, its = [1, 1, 2, 3].map((n, i) => q.filter(c => c.n === n)[i === 1 ? 1 : 0]);
   let st = aplicar(st0, {manual: Object.fromEntries(its.map(c => [c.id, 1]))});
-  assert.equal(E.repasos(st, HOY).hoy.length, 3);
+  assert.deepEqual(E.repasos(st, HOY).hoy.map(x => [x.n, x.partes.length]), [[1, 2], [2, 1]]);
   const plan = JSON.stringify(E.dia(st, HOY, HOY).plan), pts = E.resumen(st, HOY).total;
-  st = E.completar({...st, ...E.repasar(st, HOY, its[0].id, 1)});
-  assert.equal(E.repasos(st, HOY).hoy.length, 2);
+  st = E.completar({...st, ...E.apuntarTest(st, HOY, "z", {tipo: "generado", t: "leg", n: 1, ok: 7, mal: 3, bl: 0}, its.slice(0, 2).map(c => c.id))});
+  assert.deepEqual(E.repasos(st, HOY).hoy.map(x => x.n), [2]);
   assert.equal(JSON.stringify(E.dia(st, HOY, HOY).plan), plan);
   assert.equal(E.resumen(st, HOY).total, pts);
 });
 
-test("test: el resultado decide cuándo vuelve y las partes asentadas se repasan con test", () => {
+test("test: el resultado decide cuándo vuelve y se guarda en cada parte", () => {
   const st0 = base(), id = E.cola(st0, "leg").items[0].id;
   let st = aplicar(st0, {manual: {[id]: 1}});
-  assert.equal(E.repasos(st, HOY).todos[0].modo, "memoria");
   const bien = E.apuntarTest(st, HOY, "a", {tipo: "oficial", t: "leg", n: 1, ok: 8, mal: 2, bl: 0}, [id]);
   assert.equal(bien.repasos[id].r, 2); assert.equal(bien.tests.a.f, HOY);
-  assert.equal(E.repasos(E.completar({...st, ...bien}), HOY).todos[0].modo, "test");
   assert.equal(E.apuntarTest(st, HOY, "a", {ok: 6, mal: 3, bl: 1}, [id]).repasos[id].r, 1);
   assert.equal(E.apuntarTest(st, HOY, "a", {ok: 5, mal: 5, bl: 0}, [id]).repasos[id].r, 0);
   assert.ok(!("repasos" in E.apuntarTest(st, HOY, "a", {ok: 5, mal: 5, bl: 0})), "sin apartados vacíos");
@@ -416,7 +414,7 @@ test("test: el resultado decide cuándo vuelve y las partes asentadas se repasan
 test("repasos según el tiempo del día y test mixto el fin de semana de estudio", () => {
   const st0 = base(), its = [...E.cola(st0, "leg").items.slice(0, 1), ...E.cola(st0, "esp").items.slice(0, 1)];
   let st = aplicar(st0, {manual: Object.fromEntries(its.map(c => [c.id, 1]))});
-  assert.deepEqual(["2026-11-03", "2026-11-04", "2026-11-06", "2026-11-07", "2026-11-08"].map(f => E.cupoRepasos(st, f)), [3, 1, 2, 2, 0]);
+  assert.deepEqual(["2026-11-03", "2026-11-04", "2026-11-06", "2026-11-07", "2026-11-08"].map(f => E.cupoRepasos(st, f)), [2, 1, 1, 1, 0]);
   assert.equal(E.tocaMixto(st, "2026-11-06"), false); assert.equal(E.tocaMixto(st, "2026-11-08"), false);
   assert.equal(E.tocaMixto(st, "2026-11-07"), true);
   const p = E.temasFlojos(st, "2026-11-07", ["leg" + its[0].n]);

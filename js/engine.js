@@ -626,7 +626,7 @@ export function fijarBase(st, hoy) {
 // si se recuerda. No cuenta para los puntos ni cambia el plan. st.repasos = {idTrozo: {n: escalón, f: próximo día,
 // u: último repaso, r: 0 costó | 1 regular | 2 lo sé, nota: lo que falló}}.
 export const ESCALONES = [1, 3, 7, 16, 35, 75];
-export const REPASOS_DIA = 3, MIN_REPASO = 5;
+export const REPASOS_DIA = 2, MIN_TEST = 8; // test al día (uno por tema) y minutos de cada uno (10 preguntas)
 // Día en que se terminó cada trozo (null si se dio por hecho a mano y no se sabe cuándo).
 function terminados(st, hoy) {
   const h = {...st.manual}, out = {};
@@ -643,10 +643,10 @@ function terminados(st, hoy) {
   }
   return out;
 }
-// Repasos según el tiempo del día: clase de Luis 1, días de 1 h 2, días de 3 h 3 (2 si además toca test mixto).
+// Test de repaso según el tiempo del día: 1 con clase de Luis y en los días de 1 h, 2 en los de 3 h (1 si además toca el mixto).
 export function cupoRepasos(st, hoy) {
   const d = dia(st, hoy, hoy);
-  return d.tipo === "libre" ? 0 : d.tipo === "luis" ? 1 : d.total <= 60 || tocaMixto(st, hoy) ? 2 : REPASOS_DIA;
+  return d.tipo === "libre" ? 0 : d.tipo === "luis" || d.total <= 60 || tocaMixto(st, hoy) ? 1 : REPASOS_DIA;
 }
 export function repasos(st, hoy, cupo = REPASOS_DIA) {
   const fin = terminados(st, hoy), todos = [];
@@ -655,14 +655,19 @@ export function repasos(st, hoy, cupo = REPASOS_DIA) {
     const r = st.repasos[c.id] || null, hechoEl = fin[c.id];
     const toca = r && r.f ? r.f : hechoEl ? sumaDias(hechoEl, ESCALONES[0]) : hoy;
     const nivel = !r ? "nueva" : r.r === 0 ? "floja" : r.n >= 3 ? "solida" : "marcha";
-    // La primera vez (o si costó), recordar sin mirar; cuando ya está asentada, con test.
-    todos.push({...c, rep: r, hechoEl, toca, nivel, modo: nivel === "nueva" || nivel === "floja" ? "memoria" : "test", grupo: r ? 0 : hechoEl ? 1 : 2});
+    todos.push({...c, rep: r, hechoEl, toca, nivel, grupo: r ? 0 : hechoEl ? 1 : 2});
   }
   // Primero lo ya repasado que vence, después lo recién estudiado y al final lo que se dio por visto sin fecha.
   const pend = todos.filter(x => x.toca <= hoy && !(x.rep && x.rep.u === hoy))
     .sort((a, b) => a.grupo - b.grupo || a.toca.localeCompare(b.toca));
-  const hechosHoy = todos.filter(x => x.rep && x.rep.u === hoy).length;
-  return {todos, pend, hechosHoy, hoy: pend.slice(0, Math.max(0, cupo - hechosHoy))};
+  // El repaso es un test por tema: todas las partes del tema que tocan van juntas en el mismo test.
+  const temasP = [];
+  for (const x of pend) {
+    const y = temasP.find(z => z.t === x.t && z.n === x.n);
+    if (y) y.partes.push(x); else temasP.push({k: x.t + x.n, t: x.t, n: x.n, titulo: x.titulo, partes: [x]});
+  }
+  const hechosHoy = new Set(todos.filter(x => x.rep && x.rep.u === hoy).map(x => x.t + x.n)).size;
+  return {todos, pend, temas: temasP, hechosHoy, hoy: temasP.slice(0, Math.max(0, cupo - hechosHoy))};
 }
 // Escalón y días hasta el próximo repaso según cómo haya ido (0 costó, 1 regular, 2 lo sé).
 export function siguienteRepaso(rep, r) {

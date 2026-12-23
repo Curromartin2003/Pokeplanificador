@@ -507,12 +507,8 @@ body.p3d-completa { overflow: hidden; }
 .rep-prog { display: flex; gap: 5px; margin: 4px 0 14px; } .rep-prog i { flex: 1; height: 5px; border-radius: 9px; background: var(--line); } .rep-prog i.ya { background: var(--ok); } .rep-prog i.aqui { background: var(--luis); }
 .hoja h3.rep-tit { font-size: 20px; line-height: 1.25; margin: 10px 0 0; }
 .rep-orden { margin: 16px 0 8px; } .rep-orden .ref { display: block; margin-top: 4px; font-size: 13px; color: var(--acc); font-weight: 600; }
-.rep-pistas { margin: 0; padding: 12px 14px 12px 32px; border-radius: 16px; background: var(--luisbg); font-size: 14px; display: grid; gap: 5px; }
+.rep-partes { margin: 6px 0 0; padding-left: 20px; font-size: 13px; display: grid; gap: 4px; } .rep-partes small { color: var(--muted); }
 .rep-fallo { margin: 12px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--midbg); font-size: 14px; }
-.rep-preg { font-weight: 700; margin: 16px 0 8px; }
-.rep-notas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.rep-notas button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 4px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; transition: transform .15s; }
-.rep-notas button:active { transform: scale(.95); } .rep-notas span { font-size: 26px; line-height: 1.2; } .rep-notas small { color: var(--muted); font-size: 12px; }
 .rep-fin { text-align: center; padding: 10px 0; } .rep-fin .big { font-size: 54px; }
 
 /* La memoria es una escala: un solo color, de claro a oscuro. */
@@ -583,8 +579,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
 /* test hechos fuera de la app */
 .test-num { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; } .test-num span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; text-align: center; }
 .test-num input { width: 100%; font: inherit; font-size: 24px; font-weight: 700; text-align: center; padding: 10px 4px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
-.test-res { font-weight: 700; text-align: center; margin: 12px 0 0; } .rep-modo { margin: 14px 0 0; } .btn:disabled { opacity: .45; }
+.test-res { font-weight: 700; text-align: center; margin: 12px 0 0; } .btn:disabled { opacity: .45; }
 .chips.flojos { max-height: 190px; overflow: auto; } .chips.flojos button { font-size: 13px; padding: 7px 12px; text-align: left; } .tarjeta h4 { margin: 16px 0 8px; font-size: 14px; }
 .repaso + .repaso { margin-top: -2px; }
-.rep-paso .rep-fallo + .segm, .rep-paso .rep-orden + .segm { margin-top: 12px; }
+.rep-paso .rep-fallo + .segm, .rep-paso .ayuda + .segm { margin-top: 12px; }
 .test-num input { appearance: textfield; -moz-appearance: textfield; } .test-num input::-webkit-inner-spin-button, .test-num input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

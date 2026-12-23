@@ -40,14 +40,13 @@ Pokecallejero (repo `Pokecallejero-oficial`), con el mismo proyecto de Firebase 
   tema (parte del temporizador, lo apuntado con el temporizador libre; el resto, entre los `s.items` del día o a la materia
   del día). `tiemposTema` → Temario («Terminado en N min de estudio»); `repartoMinutos` → Mi parque (legislación,
   específico, callejero; total y esta semana).
-- Repaso de memoria (repaso espaciado): `repasos(st, hoy)`, `repasar`, `siguienteRepaso` (engine.js). Cada parte terminada de la
-  1.ª vuelta sale al día siguiente y luego según `ESCALONES` (1, 3, 7, 16, 35, 75 días): costó → mañana, regular → mismo escalón
-  (mín. 3 días), lo sé → sube (mín. 7). Máx. `REPASOS_DIA` al día; NO cuenta para puntos ni toca el plan. Se guarda en
-  `repasos: {idTrozo: {n, f, u, r, nota}}`. Tarjeta en Hoy, aviso por tema en Temario y «Tu memoria» en Progreso.
-- Test (los hace fuera; la app NO lleva preguntas, solo apunta el resultado): `tests: {id: {f, tipo: oficial|generado|mixto, t?, n?, ok, mal, bl}}`,
-  `apuntarTest`, `notaTest` (<60 % costó, 60-79 regular, ≥80 lo sé). El repaso es de memoria la primera vez o si costó, y con test
-  del tema después (`modo`); oficiales solo con el tema entero. `cupoRepasos`: 1 con Luis, 2 en días de 1 h, 3 en los de 3 h (2 si toca
-  mixto). Test mixto semanal el día de estudio del fin de semana (`tocaMixto`); los temas flojos vuelven mañana (`temasFlojos`).
+- Test de repaso (repaso espaciado SOLO con test: el usuario no quiere repasar «de memoria»). Los hace fuera; la app NO lleva preguntas,
+  solo apunta el resultado: `tests: {id: {f, tipo: oficial|generado|mixto, t?, n?, ok, mal, bl}}` (sin `t` = varios temas).
+  `repasos(st, hoy, cupo)` agrupa por tema las partes terminadas de la 1.ª vuelta que tocan (un test de 10 preguntas por tema); salen
+  al día siguiente y luego según `ESCALONES`. `apuntarTest` + `notaTest`: <60 % vuelve mañana, 60-79 % mismo escalón (mín. 3 días),
+  ≥80 % sube (mín. 7). Se guarda en `repasos: {idTrozo: {n, f, u, r, nota}}`. NO cuenta para puntos ni toca el plan.
+  `cupoRepasos`: 1 test con Luis y en días de 1 h, 2 en los de 3 h (1 si toca mixto). Oficiales solo con el tema entero (`consejoTest`).
+  Test mixto semanal el día de estudio del fin de semana (`tocaMixto`); los temas flojos vuelven mañana (`temasFlojos`).
 - Transiciones: `entrar(dir)` anima `#vista` (clase `.entra`) SOLO al navegar; `pintar()` la quita para que un repintado por
   datos no la repita. Pestaña activa = gota `.tabs::before` (variable `--i`). `segmentos()` = selector de apartados (Temario
   `ui.segTem`, Plazas `ui.segConv`). Todo respeta `prefers-reduced-motion`.
