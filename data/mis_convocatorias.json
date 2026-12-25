@@ -56,7 +56,7 @@
     "nombre": "Portal de empleo de Aena",
     "url": "https://empleo.aena.es/",
     "revisada": "2026-12-25",
-    "hash": "1a82e3440c2325c2",
+    "hash": "e3b0c44298fc1c14",
     "pdfs": []
    },
    {
@@ -68,7 +68,14 @@
    }
   ],
   "aviso": "Aena no publica en el BOE: las listas, notas y citaciones salen en su portal de empleo, que se revisa cada mañana. Las fechas sin confirmar vienen de academias y sindicatos: no se usan para la cuenta atrás.",
-  "novedades": []
+  "novedades": [
+   {
+    "fecha": "2026-12-25",
+    "auto": true,
+    "url": "https://empleo.aena.es/",
+    "texto": "Ha cambiado la página «Portal de empleo de Aena»: revísala, puede haber listas, fechas o notas nuevas."
+   }
+  ]
  },
  {
   "id": "alcala-guadaira",
