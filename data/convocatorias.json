@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-25T02:34+00:00",
+ "actualizado": "2026-12-25T17:47+00:00",
  "fuente": "BOE, sección II.B (datos abiertos)",
  "mias": [
   {
@@ -691,6 +691,11 @@
   "2026-12-24"
  ],
  "fallos": [
+  "BOE del 21/12",
+  "BOE del 22/12",
+  "BOE del 23/12",
+  "BOE del 24/12",
+  "BOE del 25/12",
   "Programa IC10 (PDF)"
  ],
  "tablones": {
