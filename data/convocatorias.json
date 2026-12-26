@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-25T22:57+00:00",
+ "actualizado": "2026-12-26T00:56+00:00",
  "fuente": "BOE, sección II.B (datos abiertos)",
  "mias": [
   {
@@ -58,7 +58,7 @@
     {
      "nombre": "Portal de empleo de Aena",
      "url": "https://empleo.aena.es/",
-     "revisada": "2026-12-25",
+     "revisada": "2026-12-26",
      "hash": "e3b0c44298fc1c14",
      "pdfs": []
     },
@@ -669,7 +669,6 @@
  "sevilla_ok": true,
  "sevilla_v": 3,
  "bop_ok": [
-  "2026-11-25",
   "2026-11-26",
   "2026-11-27",
   "2026-11-30",
@@ -691,12 +690,11 @@
   "2026-12-24"
  ],
  "fallos": [
-  "BOE del 21/12",
   "BOE del 22/12",
   "BOE del 23/12",
   "BOE del 24/12",
   "BOE del 25/12",
-  "BOP de Sevilla del 21/12",
+  "BOE del 26/12",
   "BOP de Sevilla del 22/12",
   "BOP de Sevilla del 23/12",
   "BOP de Sevilla del 24/12",
