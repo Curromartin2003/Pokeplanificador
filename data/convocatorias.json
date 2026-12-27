@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-26T03:55+00:00",
+ "actualizado": "2026-12-27T00:46+00:00",
  "fuente": "BOE, sección II.B (datos abiertos)",
  "mias": [
   {
@@ -58,7 +58,7 @@
     {
      "nombre": "Portal de empleo de Aena",
      "url": "https://empleo.aena.es/",
-     "revisada": "2026-12-26",
+     "revisada": "2026-12-27",
      "hash": "e3b0c44298fc1c14",
      "pdfs": []
     },
@@ -669,7 +669,6 @@
  "sevilla_ok": true,
  "sevilla_v": 3,
  "bop_ok": [
-  "2026-11-26",
   "2026-11-27",
   "2026-11-30",
   "2026-12-01",
