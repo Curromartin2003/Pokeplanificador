@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-27T06:22+00:00",
+ "actualizado": "2026-12-27T07:23+00:00",
  "fuente": "BOE, sección II.B (datos abiertos)",
  "mias": [
   {
@@ -689,6 +689,12 @@
   "2026-12-24"
  ],
  "fallos": [
+  "BOE del 23/12",
+  "BOE del 24/12",
+  "BOE del 25/12",
+  "BOE del 26/12",
+  "BOE del 27/12",
+  "Portal de empleo de Aena",
   "Programa IC10 (PDF)"
  ],
  "tablones": {
