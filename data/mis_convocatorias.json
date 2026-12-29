@@ -55,8 +55,8 @@
    {
     "nombre": "Portal de empleo de Aena",
     "url": "https://empleo.aena.es/",
-    "revisada": "2026-12-28",
-    "hash": "1a82e3440c2325c2",
+    "revisada": "2026-12-29",
+    "hash": "e3b0c44298fc1c14",
     "pdfs": []
    },
    {
@@ -77,6 +77,12 @@
    },
    {
     "fecha": "2026-12-28",
+    "auto": true,
+    "url": "https://empleo.aena.es/",
+    "texto": "Ha cambiado la página «Portal de empleo de Aena»: revísala, puede haber listas, fechas o notas nuevas."
+   },
+   {
+    "fecha": "2026-12-29",
     "auto": true,
     "url": "https://empleo.aena.es/",
     "texto": "Ha cambiado la página «Portal de empleo de Aena»: revísala, puede haber listas, fechas o notas nuevas."
