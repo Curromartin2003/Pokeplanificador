@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-30T06:21+00:00",
+ "actualizado": "2026-12-30T23:13+00:00",
  "fuente": "BOE, sección II.B (datos abiertos)",
  "mias": [
   {
@@ -59,7 +59,7 @@
      "nombre": "Portal de empleo de Aena",
      "url": "https://empleo.aena.es/",
      "revisada": "2026-12-30",
-     "hash": "1a82e3440c2325c2",
+     "hash": "e3b0c44298fc1c14",
      "pdfs": []
     },
     {
@@ -98,6 +98,12 @@
     },
     {
      "fecha": "2026-12-29",
+     "auto": true,
+     "url": "https://empleo.aena.es/",
+     "texto": "Ha cambiado la página «Portal de empleo de Aena»: revísala, puede haber listas, fechas o notas nuevas."
+    },
+    {
+     "fecha": "2026-12-30",
      "auto": true,
      "url": "https://empleo.aena.es/",
      "texto": "Ha cambiado la página «Portal de empleo de Aena»: revísala, puede haber listas, fechas o notas nuevas."
@@ -644,7 +650,7 @@
    "fase": "plazo"
   }
  ],
- "boja_ultimo": 250,
+ "boja_ultimo": 251,
  "sevilla": [
   {
    "fecha": "2026-11-26",
@@ -720,7 +726,9 @@
   "2026-12-29",
   "2026-12-30"
  ],
- "fallos": [],
+ "fallos": [
+  "Programa IC10 (PDF)"
+ ],
  "tablones": {
   "https://ciudadalcala.sedelectronica.es/board": "bloqueado"
  },
