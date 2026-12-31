@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-30T23:13+00:00",
+ "actualizado": "2026-12-31T00:08+00:00",
  "fuente": "BOE, sección II.B (datos abiertos)",
  "mias": [
   {
@@ -58,7 +58,7 @@
     {
      "nombre": "Portal de empleo de Aena",
      "url": "https://empleo.aena.es/",
-     "revisada": "2026-12-30",
+     "revisada": "2026-12-31",
      "hash": "e3b0c44298fc1c14",
      "pdfs": []
     },
@@ -705,7 +705,6 @@
  "sevilla_ok": true,
  "sevilla_v": 3,
  "bop_ok": [
-  "2026-11-30",
   "2026-12-01",
   "2026-12-02",
   "2026-12-03",
@@ -724,7 +723,8 @@
   "2026-12-24",
   "2026-12-28",
   "2026-12-29",
-  "2026-12-30"
+  "2026-12-30",
+  "2026-12-31"
  ],
  "fallos": [
   "Programa IC10 (PDF)"
