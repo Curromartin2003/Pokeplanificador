@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-31T00:08+00:00",
+ "actualizado": "2026-12-31T05:28+00:00",
  "fuente": "BOE, sección II.B (datos abiertos)",
  "mias": [
   {
@@ -727,7 +727,8 @@
   "2026-12-31"
  ],
  "fallos": [
-  "Programa IC10 (PDF)"
+  "Programa IC10 (PDF)",
+  "Recursos Humanos del Ayuntamiento de Sevilla"
  ],
  "tablones": {
   "https://ciudadalcala.sedelectronica.es/board": "bloqueado"
